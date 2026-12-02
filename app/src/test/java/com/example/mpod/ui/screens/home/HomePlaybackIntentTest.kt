@@ -105,4 +105,66 @@ class HomePlaybackIntentTest {
         org.junit.Assert.assertEquals(60, state.durationSeconds)
         org.junit.Assert.assertTrue(state.isPlaying)
     }
+
+    @Test
+    fun `idle player resolves active audiobook from activeQueueItemId in mixed queue`() {
+        val queue = listOf(
+            HomeEpisodeUi(
+                id = 10L,
+                title = "First Podcast",
+                podcastTitle = "Pod",
+                durationSeconds = 300,
+                playbackPositionSeconds = 10,
+                isListened = false,
+                downloaded = false,
+                summary = null
+            ),
+            HomeEpisodeUi(
+                id = -5L,
+                title = "Active Audiobook",
+                podcastTitle = "Chapter 1",
+                durationSeconds = 600,
+                playbackPositionSeconds = 45,
+                isListened = false,
+                downloaded = true,
+                summary = null,
+                isAudiobook = true,
+                audiobookId = 5L
+            )
+        )
+
+        val state = (null as androidx.media3.common.Player?).toHomePlaybackUiState(
+            activeEpisodeId = null,
+            queue = queue,
+            activeQueueItemId = "audiobook:5"
+        )
+        org.junit.Assert.assertEquals(-5L, state.currentEpisodeId)
+        org.junit.Assert.assertEquals(45, state.positionSeconds)
+        org.junit.Assert.assertEquals(600, state.durationSeconds)
+    }
+
+    @Test
+    fun `stale activeEpisodeId falls back to first queue item metrics when player is idle`() {
+        val queue = listOf(
+            HomeEpisodeUi(
+                id = 10L,
+                title = "First Podcast",
+                podcastTitle = "Pod",
+                durationSeconds = 300,
+                playbackPositionSeconds = 25,
+                isListened = false,
+                downloaded = false,
+                summary = null
+            )
+        )
+
+        val state = (null as androidx.media3.common.Player?).toHomePlaybackUiState(
+            activeEpisodeId = 999L,
+            queue = queue,
+            activeQueueItemId = "episode:999"
+        )
+        org.junit.Assert.assertEquals(10L, state.currentEpisodeId)
+        org.junit.Assert.assertEquals(25, state.positionSeconds)
+        org.junit.Assert.assertEquals(300, state.durationSeconds)
+    }
 }

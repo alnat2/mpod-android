@@ -110,6 +110,30 @@ class AppSettingsDataStoreTest {
         assertNull(afterClear.audiobooksFolderUri)
     }
 
+    @Test
+    fun activeQueueItemId_persistsAudiobookWithoutClobberingOnEpisodeClear() = runTest {
+        val store = newStore()
+
+        store.setActiveQueueItemId("audiobook:7")
+        val afterBook = store.settingsFlow.first()
+        assertNull(afterBook.activeEpisodeId)
+        assertEquals("audiobook:7", afterBook.activeQueueItemId)
+        assertEquals("audiobook:7", store.getActiveQueueItemId())
+
+        // Clearing podcast activeEpisodeId must not wipe an active audiobook selection
+        store.setActiveEpisodeId(null)
+        assertEquals("audiobook:7", store.getActiveQueueItemId())
+
+        store.setActiveQueueItemId("episode:42")
+        val afterEpisode = store.settingsFlow.first()
+        assertEquals(42L, afterEpisode.activeEpisodeId)
+        assertEquals("episode:42", afterEpisode.activeQueueItemId)
+
+        store.setActiveQueueItemId(null)
+        assertNull(store.getActiveEpisodeId())
+        assertNull(store.getActiveQueueItemId())
+    }
+
     private fun newStore(): AppSettingsDataStore = AppSettingsDataStore(
         PreferenceDataStoreFactory.create(scope = scope) { file }
     )

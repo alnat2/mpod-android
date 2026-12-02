@@ -98,10 +98,35 @@ open class FakeAppSettingsStore(initial: AppSettings = AppSettings()) : AppSetti
     }
 
     override suspend fun setActiveEpisodeId(episodeId: Long?) {
-        stateFlow.value = stateFlow.value.copy(activeEpisodeId = episodeId)
+        val currentQueueId = stateFlow.value.activeQueueItemId
+        val nextQueueId = if (episodeId != null) {
+            "episode:$episodeId"
+        } else if (currentQueueId == null || currentQueueId.startsWith("episode:")) {
+            null
+        } else {
+            currentQueueId
+        }
+        stateFlow.value = stateFlow.value.copy(
+            activeEpisodeId = episodeId,
+            activeQueueItemId = nextQueueId
+        )
     }
 
     override suspend fun getActiveEpisodeId(): Long? = stateFlow.value.activeEpisodeId
+
+    override suspend fun setActiveQueueItemId(queueItemId: String?) {
+        val episodeId = queueItemId
+            ?.takeIf { it.startsWith("episode:") }
+            ?.removePrefix("episode:")
+            ?.toLongOrNull()
+        stateFlow.value = stateFlow.value.copy(
+            activeQueueItemId = queueItemId,
+            activeEpisodeId = episodeId
+        )
+    }
+
+    override suspend fun getActiveQueueItemId(): String? =
+        stateFlow.value.activeQueueItemId ?: stateFlow.value.activeEpisodeId?.let { "episode:$it" }
 
     override suspend fun setPlaybackSpeed(speed: Float) {
         stateFlow.value = stateFlow.value.copy(playbackSpeed = speed)

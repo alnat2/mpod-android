@@ -349,4 +349,23 @@ class HomeScreenTest {
         composeRule.onAllNodesWithContentDescription("Show chapters").assertCountEquals(0)
         composeRule.onAllNodesWithContentDescription("Show notes").assertCountEquals(0)
     }
+
+    @Test
+    fun actionErrorMessage_rendersBannerAndDispatchesDismiss() {
+        var dismissCount = 0
+        composeRule.setContent {
+            MpodTheme {
+                HomeScreen(
+                    state = sampleState().copy(actionErrorMessage = "File not found: ch1.mp3"),
+                    onDismissActionError = { dismissCount += 1 }
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("File not found: ch1.mp3").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Dismiss").performClick()
+        composeRule.runOnIdle {
+            assertEquals(1, dismissCount)
+        }
+    }
 }

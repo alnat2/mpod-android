@@ -300,6 +300,173 @@ class PlaybackQueueReconciliationTest {
         assertEquals(listOf(QueueAction.Remove(2)), actions)
     }
 
+    @Test
+    fun resolveEffectiveQueueTargetItemId_fallsBackToAudiobookWhenActiveEpisodeStale() {
+        val audiobook = com.example.mpod.data.local.model.PlayableItem.AudiobookItem(
+            playlistItemId = 10L,
+            position = 0,
+            audiobook = com.example.mpod.data.local.entity.AudiobookEntity(
+                id = 7L,
+                title = "Book",
+                folderUri = "content://book"
+            ),
+            selectedTracks = emptyList(),
+            currentTrack = null
+        )
+
+        val resolved = resolveEffectiveQueueTargetItemId(
+            playableItems = listOf(audiobook),
+            targetQueueItemId = null,
+            preferFirstItem = false,
+            currentMediaQueueId = null,
+            activeEpisodeId = 999L
+        )
+
+        assertEquals("audiobook:7", resolved)
+    }
+
+    @Test
+    fun resolveEffectiveQueueTargetItemId_keepsActiveEpisodeWhenStillInQueue() {
+        val episode = com.example.mpod.data.local.model.PlayableItem.EpisodeItem(
+            playlistItemId = 11L,
+            position = 0,
+            episode = com.example.mpod.data.local.entity.EpisodeEntity(
+                id = 42L,
+                podcastId = 1L,
+                guid = "guid-42",
+                title = "Ep 42",
+                audioUrl = "https://example.com/42.mp3"
+            ),
+            podcastTitle = "Pod",
+            podcastArtworkUrl = ""
+        )
+
+        val resolved = resolveEffectiveQueueTargetItemId(
+            playableItems = listOf(episode),
+            targetQueueItemId = null,
+            preferFirstItem = false,
+            currentMediaQueueId = null,
+            activeEpisodeId = 42L
+        )
+
+        assertEquals("episode:42", resolved)
+    }
+
+    @Test
+    fun resolveEffectiveQueueTargetItemId_keepsActiveAudiobookInMixedQueue() {
+        val episode = episodeItem(episodeId = 10L, position = 0)
+        val audiobook = audiobookItem(audiobookId = 7L, position = 1)
+
+        val resolved = resolveEffectiveQueueTargetItemId(
+            playableItems = listOf(episode, audiobook),
+            targetQueueItemId = null,
+            preferFirstItem = false,
+            currentMediaQueueId = null,
+            activeEpisodeId = null,
+            activeQueueItemId = "audiobook:7"
+        )
+
+        assertEquals("audiobook:7", resolved)
+    }
+
+    @Test
+    fun resolveEffectiveQueueTargetItemId_respectsPrecedenceAndNullWhenAlreadyLoaded() {
+        val episode1 = episodeItem(episodeId = 1L, position = 0)
+        val episode2 = episodeItem(episodeId = 2L, position = 1)
+        val audiobook = audiobookItem(audiobookId = 7L, position = 2)
+        val items = listOf(episode1, episode2, audiobook)
+
+        // Explicit targetQueueItemId wins over preferFirstItem, currentMediaQueueId, and stored active id
+        assertEquals(
+            "audiobook:7",
+            resolveEffectiveQueueTargetItemId(
+                playableItems = items,
+                targetQueueItemId = "audiobook:7",
+                preferFirstItem = true,
+                currentMediaQueueId = MediaQueueId.Episode(2L),
+                activeEpisodeId = 1L,
+                activeQueueItemId = "episode:1"
+            )
+        )
+
+        // preferFirstItem wins over currentMediaQueueId and stored active id
+        assertEquals(
+            "episode:1",
+            resolveEffectiveQueueTargetItemId(
+                playableItems = items,
+                targetQueueItemId = null,
+                preferFirstItem = true,
+                currentMediaQueueId = MediaQueueId.Episode(2L),
+                activeEpisodeId = 2L,
+                activeQueueItemId = "audiobook:7"
+            )
+        )
+
+        // Non-null currentMediaQueueId keeps SlidingWindowResolver bound to currently loaded track
+        assertNull(
+            resolveEffectiveQueueTargetItemId(
+                playableItems = items,
+                targetQueueItemId = null,
+                preferFirstItem = false,
+                currentMediaQueueId = MediaQueueId.Audiobook(audiobookId = 7L, trackId = 70L),
+                activeEpisodeId = 1L,
+                activeQueueItemId = "episode:1"
+            )
+        )
+
+        // Null stored state falls back to first item; stale activeQueueItemId also falls back to first
+        assertEquals(
+            "episode:1",
+            resolveEffectiveQueueTargetItemId(
+                playableItems = items,
+                targetQueueItemId = null,
+                preferFirstItem = false,
+                currentMediaQueueId = null,
+                activeEpisodeId = null,
+                activeQueueItemId = null
+            )
+        )
+        assertEquals(
+            "episode:1",
+            resolveEffectiveQueueTargetItemId(
+                playableItems = items,
+                targetQueueItemId = null,
+                preferFirstItem = false,
+                currentMediaQueueId = null,
+                activeEpisodeId = null,
+                activeQueueItemId = "audiobook:999"
+            )
+        )
+    }
+
+    private fun episodeItem(episodeId: Long, position: Int) =
+        com.example.mpod.data.local.model.PlayableItem.EpisodeItem(
+            playlistItemId = 100L + episodeId,
+            position = position,
+            episode = com.example.mpod.data.local.entity.EpisodeEntity(
+                id = episodeId,
+                podcastId = 1L,
+                guid = "guid-$episodeId",
+                title = "Ep $episodeId",
+                audioUrl = "https://example.com/$episodeId.mp3"
+            ),
+            podcastTitle = "Pod",
+            podcastArtworkUrl = ""
+        )
+
+    private fun audiobookItem(audiobookId: Long, position: Int) =
+        com.example.mpod.data.local.model.PlayableItem.AudiobookItem(
+            playlistItemId = 200L + audiobookId,
+            position = position,
+            audiobook = com.example.mpod.data.local.entity.AudiobookEntity(
+                id = audiobookId,
+                title = "Book $audiobookId",
+                folderUri = "content://book/$audiobookId"
+            ),
+            selectedTracks = emptyList(),
+            currentTrack = null
+        )
+
     private fun queue(vararg entries: Pair<Long, Long>): List<QueueEpisodeState> {
         return entries.map { (episodeId, positionMs) ->
             QueueEpisodeState(episodeId = episodeId, savedPositionMs = positionMs)
