@@ -18,6 +18,7 @@
 - `docs/android-delivery-plan.md` используй для delivery work после проверки его актуальности относительно текущей задачи.
 - Не читай все task/report/handoff документы для каждого бага. Найди актуальный источник и нужные evidence.
 - Для UI/Figma work прочитай `.agents/skills/frontend-implementation/SKILL.md` и `.agents/rules/design-gate.md`, если задача соответствует их назначению.
+- Для проверки, тестирования, запуска эмулятора из VM и приёмки изменений соблюдай `.agents/rules/verification-gate.md` и читай `.agents/skills/android-verification/SKILL.md`.
 
 ## Сборка и установка
 
@@ -30,7 +31,7 @@
 
 ## Проверка
 
-- Bug fix должен иметь focused regression test либо воспроизводимый сценарий с объяснением, почему automated test непрактичен.
+- Bug fix должен иметь focused regression test (для БД/сервиса/UI — реальный Room или `androidTest` по `.agents/rules/verification-gate.md`) либо воспроизводимый сценарий с объяснением, почему automated test непрактичен.
 - Playback, background work и cleanup проверяй на затронутых state transitions и lifecycle сценариях.
 - Emulator verification не называй phone verification. Если физический телефон не проверялся, явно сообщи это.
 - Не смешивай developer implementation и QA acceptance: покажи, какие проверки реально выполнены.

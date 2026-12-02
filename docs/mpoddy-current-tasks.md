@@ -82,7 +82,7 @@
 - **Статус:** `CLOSED — PASS`, 16.11.2026.
 - **Что сделано:**
   - `versionCode` инкрементирован до 36, `versionName` поднят до `1.0.35` в `app/build.gradle.kts`.
-  - Актуализирован `docs/android-user-scenarios.md`: все сценарии `ABK-01` … `ABK-14` переведены в статус `Verified`.
+  - Актуализирован `docs/android-user-scenarios.md` (позже для `ABK-09` и `ABK-09b` статус переведён в `Specified` до прохождения полного E2E-гейта по `.agents/rules/verification-gate.md`).
   - Верифицированы Room миграции v1 -> v2 и v2 -> v3 в `MpodDatabaseMigrationTest`.
   - Покрыты unit-тестами парсинг времени, сдвиг цифр, полиморфное скользящее окно, индексация глав и файловый менеджер.
   - Актуализирован `docs/android-delivery-plan.md` (базовый билд `1.0.35 (36)`).
