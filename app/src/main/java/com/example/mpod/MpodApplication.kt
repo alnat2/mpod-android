@@ -5,9 +5,12 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import coil.ImageLoader
 import coil.ImageLoaderFactory
+import com.example.mpod.data.local.MpodDatabase
 import com.example.mpod.data.local.preferences.AppSettingsStore
 import com.example.mpod.data.network.ProxyHttpClientFactory
+import com.example.mpod.data.repository.PlaylistRepository
 import com.example.mpod.playback.AutoRefreshScheduler
+import com.example.mpod.playback.PlaybackQueueInvalidator
 import com.example.mpod.playback.SmartListeningManager
 import com.example.mpod.share.ShareImportManager
 import dagger.hilt.android.HiltAndroidApp
@@ -27,6 +30,9 @@ class MpodApplication : Application(), ImageLoaderFactory, Configuration.Provide
     @Inject lateinit var autoRefreshScheduler: AutoRefreshScheduler
     @Inject lateinit var shareImportManager: ShareImportManager
     @Inject lateinit var workerFactory: HiltWorkerFactory
+    @Inject internal lateinit var database: MpodDatabase
+    @Inject internal lateinit var playlistRepository: PlaylistRepository
+    @Inject internal lateinit var queueInvalidator: PlaybackQueueInvalidator
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 

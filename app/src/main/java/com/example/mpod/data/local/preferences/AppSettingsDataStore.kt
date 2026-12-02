@@ -26,6 +26,7 @@ data class AppSettings(
     val proxyPassword: String = "",
     val themeMode: String = "System",
     val activeEpisodeId: Long? = null,
+    val activeQueueItemId: String? = activeEpisodeId?.let { "episode:$it" },
     val playbackSpeed: Float = 1.0f,
     val audiobookPlaybackSpeed: Float = 1.0f,
     val audiobooksFolderUri: String? = null,
@@ -64,6 +65,8 @@ interface AppSettingsStore {
     suspend fun setThemeMode(theme: String)
     suspend fun setActiveEpisodeId(episodeId: Long?)
     suspend fun getActiveEpisodeId(): Long?
+    suspend fun setActiveQueueItemId(queueItemId: String?) {}
+    suspend fun getActiveQueueItemId(): String? = null
     suspend fun setPlaybackSpeed(speed: Float)
     suspend fun setAudiobookPlaybackSpeed(speed: Float)
     suspend fun setAudiobooksFolderUri(uri: String?)
@@ -88,6 +91,7 @@ class AppSettingsDataStore @Inject constructor(
         val SELECTED_PROXY_SERVER_ID = stringPreferencesKey("selected_proxy_server_id")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val ACTIVE_EPISODE_ID = longPreferencesKey("active_episode_id")
+        val ACTIVE_QUEUE_ITEM_ID = stringPreferencesKey("active_queue_item_id")
         val PLAYBACK_SPEED = floatPreferencesKey("playback_speed")
         val AUDIOBOOK_PLAYBACK_SPEED = floatPreferencesKey("audiobook_playback_speed")
         val AUDIOBOOKS_FOLDER_URI = stringPreferencesKey("audiobooks_folder_uri")
@@ -104,6 +108,9 @@ class AppSettingsDataStore @Inject constructor(
         }
         val selectedId = prefs[Keys.SELECTED_PROXY_SERVER_ID] ?: servers.firstOrNull()?.id
 
+        val activeEpisode = prefs[Keys.ACTIVE_EPISODE_ID]
+        val activeQueueItemId = prefs[Keys.ACTIVE_QUEUE_ITEM_ID] ?: activeEpisode?.let { "episode:$it" }
+
         val baseSettings = AppSettings(
             isAutoRefreshEnabled = prefs[Keys.AUTO_REFRESH_ENABLED] ?: false,
             dailyRefreshTime = prefs[Keys.DAILY_REFRESH_TIME] ?: "03:00",
@@ -112,7 +119,8 @@ class AppSettingsDataStore @Inject constructor(
             selectedProxyServerId = selectedId,
             proxyType = prefs[Keys.PROXY_TYPE] ?: "SOCKS5",
             themeMode = prefs[Keys.THEME_MODE] ?: "System",
-            activeEpisodeId = prefs[Keys.ACTIVE_EPISODE_ID],
+            activeEpisodeId = activeEpisode,
+            activeQueueItemId = activeQueueItemId,
             playbackSpeed = prefs[Keys.PLAYBACK_SPEED] ?: 1.0f,
             audiobookPlaybackSpeed = prefs[Keys.AUDIOBOOK_PLAYBACK_SPEED] ?: 1.0f,
             audiobooksFolderUri = prefs[Keys.AUDIOBOOKS_FOLDER_URI],
@@ -268,14 +276,44 @@ class AppSettingsDataStore @Inject constructor(
         dataStore.edit {
             if (episodeId == null) {
                 it.remove(Keys.ACTIVE_EPISODE_ID)
+                val currentQueueId = it[Keys.ACTIVE_QUEUE_ITEM_ID]
+                if (currentQueueId == null || currentQueueId.startsWith("episode:")) {
+                    it.remove(Keys.ACTIVE_QUEUE_ITEM_ID)
+                }
             } else {
                 it[Keys.ACTIVE_EPISODE_ID] = episodeId
+                it[Keys.ACTIVE_QUEUE_ITEM_ID] = "episode:$episodeId"
             }
         }
     }
 
     override suspend fun getActiveEpisodeId(): Long? {
         return dataStore.data.first()[Keys.ACTIVE_EPISODE_ID]
+    }
+
+    override suspend fun setActiveQueueItemId(queueItemId: String?) {
+        dataStore.edit { prefs ->
+            if (queueItemId == null) {
+                prefs.remove(Keys.ACTIVE_QUEUE_ITEM_ID)
+                prefs.remove(Keys.ACTIVE_EPISODE_ID)
+            } else {
+                prefs[Keys.ACTIVE_QUEUE_ITEM_ID] = queueItemId
+                val episodeId = queueItemId
+                    .takeIf { it.startsWith("episode:") }
+                    ?.removePrefix("episode:")
+                    ?.toLongOrNull()
+                if (episodeId != null) {
+                    prefs[Keys.ACTIVE_EPISODE_ID] = episodeId
+                } else {
+                    prefs.remove(Keys.ACTIVE_EPISODE_ID)
+                }
+            }
+        }
+    }
+
+    override suspend fun getActiveQueueItemId(): String? {
+        val prefs = dataStore.data.first()
+        return prefs[Keys.ACTIVE_QUEUE_ITEM_ID] ?: prefs[Keys.ACTIVE_EPISODE_ID]?.let { "episode:$it" }
     }
 
     override suspend fun setPlaybackSpeed(speed: Float) {

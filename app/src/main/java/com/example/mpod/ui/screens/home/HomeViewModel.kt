@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.mpod.data.local.dao.EpisodeDao
 import com.example.mpod.data.local.dao.PlaylistDao
 import com.example.mpod.data.local.dao.PodcastDao
+import com.example.mpod.data.local.di.IoDispatcher
 import com.example.mpod.data.local.entity.PlaylistItemEntity
 import com.example.mpod.data.local.model.PlayableItem
 import com.example.mpod.data.local.preferences.AppSettingsStore
@@ -20,12 +21,14 @@ import com.example.mpod.ui.util.cleanFeedText
 import com.example.mpod.ui.util.formatEpisodeDuration
 import com.example.mpod.ui.util.formatProgressTime
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -40,14 +43,15 @@ class HomeViewModel @Inject constructor(
     private val queueInvalidator: PlaybackQueueInvalidator,
     private val smartListeningManager: SmartListeningManager,
     private val playbackStatusEvents: PlaybackStatusEvents = PlaybackStatusEvents(),
-    private val audiobookRepository: com.example.mpod.data.repository.AudiobookRepository
+    private val audiobookRepository: com.example.mpod.data.repository.AudiobookRepository,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeUiState(isLoading = true))
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
 
     init {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             combine(
                 podcastDao.getAllPodcastsFlow(),
                 playlistRepository.getPlayableItemsFlow(),
@@ -102,14 +106,18 @@ class HomeViewModel @Inject constructor(
                         }
                     }
                 }
-                HomeUiState(
-                    isLoading = false,
-                    hasPodcasts = hasPodcasts,
-                    activeEpisodeId = settings.activeEpisodeId,
-                    queue = queueUis
-                )
-            }.collect { nextState ->
-                _state.value = nextState
+                Triple(hasPodcasts, settings.activeEpisodeId to settings.activeQueueItemId, queueUis)
+            }.collect { (hasPodcasts, activeIds, queueUis) ->
+                val (activeEpisodeId, activeQueueItemId) = activeIds
+                _state.update { current ->
+                    current.copy(
+                        isLoading = false,
+                        hasPodcasts = hasPodcasts,
+                        activeEpisodeId = activeEpisodeId,
+                        activeQueueItemId = activeQueueItemId,
+                        queue = queueUis
+                    )
+                }
             }
         }
 
@@ -117,11 +125,16 @@ class HomeViewModel @Inject constructor(
             playbackStatusEvents.events.collectLatest { event ->
                 when (event) {
                     is PlaybackStatusEvent.Error -> {
-                        _state.value = _state.value.copy(actionErrorMessage = event.message)
+                        _state.update { it.copy(actionErrorMessage = event.message) }
                     }
                 }
             }
         }
+    }
+
+    @MainThread
+    fun dismissActionError() {
+        _state.update { it.copy(actionErrorMessage = null) }
     }
 
     @MainThread
@@ -204,6 +217,7 @@ data class HomeUiState(
     val busyEpisodeIds: Set<Long> = emptySet(),
     val hasPodcasts: Boolean = true,
     val activeEpisodeId: Long? = null,
+    val activeQueueItemId: String? = activeEpisodeId?.let { "episode:$it" },
     val queue: List<HomeEpisodeUi> = emptyList()
 )
 

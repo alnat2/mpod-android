@@ -35,9 +35,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -68,12 +65,12 @@ fun HomeRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
     var controller by remember { mutableStateOf<MediaController?>(null) }
     var playbackState by remember { mutableStateOf(HomePlaybackUiState()) }
     var playbackSummary by remember { mutableStateOf(HomePlaybackSummaryUiState()) }
     val playbackStateProvider = remember { { playbackState } }
     val latestActiveEpisodeId by rememberUpdatedState(state.activeEpisodeId)
+    val latestActiveQueueItemId by rememberUpdatedState(state.activeQueueItemId)
     val latestQueue by rememberUpdatedState(state.queue)
     val controllerFuture = remember(context) {
         MediaController.Builder(
@@ -85,7 +82,8 @@ fun HomeRoute(
     fun updatePlaybackSnapshot() {
         val nextState = controller.toHomePlaybackUiState(
             activeEpisodeId = latestActiveEpisodeId,
-            queue = latestQueue
+            queue = latestQueue,
+            activeQueueItemId = latestActiveQueueItemId
         )
         playbackState = nextState
 
@@ -116,7 +114,7 @@ fun HomeRoute(
         if (refreshKey > 0) viewModel.refresh()
     }
 
-    LaunchedEffect(controller, state.activeEpisodeId, state.queue) {
+    LaunchedEffect(controller, state.activeQueueItemId, state.activeEpisodeId, state.queue) {
         updatePlaybackSnapshot()
     }
 
@@ -181,8 +179,13 @@ fun HomeRoute(
                 if (playbackIntentActive(player.playWhenReady, player.playerError != null)) {
                     player.pause()
                 } else {
-                    if (player.playerError != null) player.prepare()
-                    player.play()
+                    viewModel.dismissActionError()
+                    if (player.mediaItemCount == 0 && currentPlayingEpisode != null) {
+                        sendPlayItemCommand(player, currentPlayingEpisode.id)
+                    } else {
+                        if (player.playerError != null) player.prepare()
+                        player.play()
+                    }
                 }
             }
         },
@@ -210,6 +213,7 @@ fun HomeRoute(
         },
         onPlayEpisode = { episodeId ->
             controller?.let { player ->
+                viewModel.dismissActionError()
                 val index = (0 until player.mediaItemCount)
                     .firstOrNull {
                         val mId = player.getMediaItemAt(it).mediaId
@@ -231,17 +235,10 @@ fun HomeRoute(
                     if (seekPosMs != null) {
                         player.seekTo(index, seekPosMs)
                     }
+                    if (player.playerError != null) player.prepare()
                     player.play()
                 } else {
-                    val targetId = if (episodeId < 0) "audiobook:${-episodeId}" else "episode:$episodeId"
-                    val command = androidx.media3.session.SessionCommand(
-                        com.example.mpod.playback.PlaybackService.CUSTOM_COMMAND_PLAY_ITEM,
-                        android.os.Bundle.EMPTY
-                    )
-                    val args = android.os.Bundle().apply {
-                        putString(com.example.mpod.playback.PlaybackService.EXTRA_TARGET_ITEM_ID, targetId)
-                    }
-                    player.sendCustomCommand(command, args)
+                    sendPlayItemCommand(player, episodeId)
                 }
             }
         },
@@ -251,7 +248,8 @@ fun HomeRoute(
         onMoveEpisode = viewModel::moveEpisode,
         onRemoveEpisodeFromPlaylist = viewModel::removeEpisodeFromPlaylist,
         onElapsedTimeClick = { showTimeInputDialog = true },
-        onShowChaptersClick = { showChaptersModal = true }
+        onShowChaptersClick = { showChaptersModal = true },
+        onDismissActionError = viewModel::dismissActionError
     )
 
     if (showTimeInputDialog) {
@@ -282,12 +280,14 @@ fun HomeRoute(
             onSelectChapter = { track ->
                 showChaptersModal = false
                 controller?.let { player ->
+                    viewModel.dismissActionError()
                     val targetMediaId = "audiobook:${currentPlayingEpisode.audiobookId}:${track.id}"
                     val existingIndex = (0 until player.mediaItemCount).firstOrNull {
                         player.getMediaItemAt(it).mediaId == targetMediaId
                     }
                     if (existingIndex != null) {
                         player.seekTo(existingIndex, track.playbackPositionMs)
+                        if (player.playerError != null) player.prepare()
                         player.play()
                     } else {
                         val targetId = "audiobook:${currentPlayingEpisode.audiobookId}:${track.id}"
@@ -322,6 +322,18 @@ internal fun resolveEpisodeSeekPositionMs(
     return positionSeconds * 1_000L
 }
 
+private fun sendPlayItemCommand(player: MediaController, itemId: Long) {
+    val targetId = if (itemId < 0) "audiobook:${-itemId}" else "episode:$itemId"
+    val command = androidx.media3.session.SessionCommand(
+        PlaybackService.CUSTOM_COMMAND_PLAY_ITEM,
+        android.os.Bundle.EMPTY
+    )
+    val args = android.os.Bundle().apply {
+        putString(PlaybackService.EXTRA_TARGET_ITEM_ID, targetId)
+    }
+    player.sendCustomCommand(command, args)
+}
+
 @Composable
 fun HomeScreen(
     state: HomeUiState = HomeUiState(),
@@ -338,7 +350,8 @@ fun HomeScreen(
     onMoveEpisode: (episodeId: Long, offset: Int) -> Unit = { _, _ -> },
     onRemoveEpisodeFromPlaylist: (Long) -> Unit = {},
     onElapsedTimeClick: () -> Unit = {},
-    onShowChaptersClick: () -> Unit = {}
+    onShowChaptersClick: () -> Unit = {},
+    onDismissActionError: () -> Unit = {}
 ) {
     var showNotesEpisode by remember { mutableStateOf<HomeEpisodeUi?>(null) }
     var draggedEpisodeId by remember { mutableStateOf<Long?>(null) }
@@ -436,6 +449,7 @@ fun HomeScreen(
                             MpodStatusBanner(
                                 message = message,
                                 type = StatusBannerType.Error,
+                                onDismiss = onDismissActionError,
                                 modifier = Modifier.padding(bottom = 16.dp)
                             )
                         }
@@ -751,14 +765,22 @@ private fun HomePlaybackUiState.toSummary(): HomePlaybackSummaryUiState {
 
 internal fun Player?.toHomePlaybackUiState(
     activeEpisodeId: Long?,
-    queue: List<HomeEpisodeUi>
+    queue: List<HomeEpisodeUi>,
+    activeQueueItemId: String? = null
 ): HomePlaybackUiState {
+    val storedUiId = (activeQueueItemId?.let { stored ->
+        when {
+            stored.startsWith("episode:") -> stored.removePrefix("episode:").toLongOrNull()
+            stored.startsWith("audiobook:") -> stored.removePrefix("audiobook:").toLongOrNull()?.let { -it }
+            else -> null
+        }
+    } ?: activeEpisodeId)?.takeIf { candidate -> queue.any { it.id == candidate } }
     val currentQueueId = com.example.mpod.playback.MediaQueueId.fromMediaId(this?.currentMediaItem?.mediaId)
     val episodeId = when (currentQueueId) {
         is com.example.mpod.playback.MediaQueueId.Episode -> currentQueueId.episodeId
         is com.example.mpod.playback.MediaQueueId.Audiobook -> -currentQueueId.audiobookId
         null -> this?.currentMediaItem?.mediaId?.toLongOrNull()
-    } ?: activeEpisodeId ?: queue.firstOrNull()?.id
+    } ?: storedUiId ?: queue.firstOrNull()?.id
     val episode = queue.firstOrNull { it.id == episodeId }
     val durationMs = this?.duration?.takeIf { it > 0 }
         ?: ((episode?.durationSeconds ?: 0) * 1_000L)

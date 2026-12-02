@@ -55,6 +55,7 @@ import com.example.mpod.ui.components.MpodBottomNav
 import com.example.mpod.ui.components.MpodStatusBanner
 import com.example.mpod.ui.components.StatusBannerType
 import com.example.mpod.ui.screens.home.HomeRoute
+import com.example.mpod.ui.screens.home.playbackIntentActive
 import com.example.mpod.ui.screens.settings.AddProxyScreen
 import com.example.mpod.ui.screens.settings.EditProxyScreen
 import com.example.mpod.ui.screens.settings.SettingsRoute
@@ -110,7 +111,7 @@ fun AppNavigation(
             {
                 runCatching { controllerFuture.get() }.onSuccess { player ->
                     controller = player
-                    isPlaying = player.isPlaying
+                    isPlaying = playbackIntentActive(player.playWhenReady, player.playerError != null)
                 }
             },
             ContextCompat.getMainExecutor(context)
@@ -129,11 +130,11 @@ fun AppNavigation(
         val player = controller ?: return@DisposableEffect onDispose {}
         val listener = object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) {
-                isPlaying = player.isPlaying
+                isPlaying = playbackIntentActive(player.playWhenReady, player.playerError != null)
             }
         }
         player.addListener(listener)
-        isPlaying = player.isPlaying
+        isPlaying = playbackIntentActive(player.playWhenReady, player.playerError != null)
         onDispose { player.removeListener(listener) }
     }
 
@@ -386,9 +387,14 @@ fun AppNavigation(
             isPlaying = isPlaying,
             onPlayToggle = {
                 controller?.let { player ->
-                    val isIntentActive = player.playWhenReady && player.playerError == null
-                    if (isIntentActive) {
+                    if (playbackIntentActive(player.playWhenReady, player.playerError != null)) {
                         player.pause()
+                    } else if (player.mediaItemCount == 0) {
+                        val command = androidx.media3.session.SessionCommand(
+                            PlaybackService.CUSTOM_COMMAND_PLAY_ITEM,
+                            android.os.Bundle.EMPTY
+                        )
+                        player.sendCustomCommand(command, android.os.Bundle.EMPTY)
                     } else {
                         if (player.playerError != null) {
                             player.prepare()

@@ -1,6 +1,7 @@
 package com.example.mpod.playback
 
 import android.net.Uri
+import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -74,7 +75,7 @@ class PlaybackService : MediaSessionService() {
     private var cachedSettings: AppSettings? = null
     private val queueReconciliationMutex = Mutex()
 
-    @UnstableApi
+    @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
         setMediaNotificationProvider(PlayPauseOnlyMediaNotificationProvider(this))
@@ -121,8 +122,8 @@ class PlaybackService : MediaSessionService() {
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
-    @UnstableApi
     private val mediaSessionCallback = object : MediaSession.Callback {
+        @OptIn(UnstableApi::class)
         override fun onConnect(
             session: MediaSession,
             controller: MediaSession.ControllerInfo
@@ -159,7 +160,9 @@ class PlaybackService : MediaSessionService() {
                         forcePlayPreferred = true,
                         seekPositionMs = seekPosMs
                     )
-                    player.play()
+                    if (player.mediaItemCount > 0) {
+                        player.play()
+                    }
                 }
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
@@ -207,28 +210,21 @@ class PlaybackService : MediaSessionService() {
         queueReconciliationMutex.withLock {
             val playableItems = playlistRepository.getPlayableItems()
             if (playableItems.isEmpty()) {
-                if (player.mediaItemCount == 0) return@withLock
-                savePositionJob?.cancel()
-                savePositionJob = null
-                player.removeListener(playerListener)
-                player.stop()
-                player.clearMediaItems()
-                previousMediaId = null
-                completedEpisodeTracker.resetAll()
-                player.addListener(playerListener)
+                clearPlayer()
                 return@withLock
             }
 
-            val settings = cachedSettings ?: appSettingsDataStore.settingsFlow.first().also { cachedSettings = it }
+            val settings = appSettingsDataStore.settingsFlow.first().also { cachedSettings = it }
             val currentMediaQueueId = currentMediaQueueId()
 
-            val effectiveTargetItemId = when {
-                targetQueueItemId != null -> targetQueueItemId
-                preferFirstItem -> playableItems.firstOrNull()?.queueItemId
-                currentMediaQueueId != null -> null
-                settings.activeEpisodeId != null -> "episode:${settings.activeEpisodeId}"
-                else -> playableItems.firstOrNull()?.queueItemId
-            }
+            val effectiveTargetItemId = resolveEffectiveQueueTargetItemId(
+                playableItems = playableItems,
+                targetQueueItemId = targetQueueItemId,
+                preferFirstItem = preferFirstItem,
+                currentMediaQueueId = currentMediaQueueId,
+                activeEpisodeId = settings.activeEpisodeId,
+                activeQueueItemId = settings.activeQueueItemId
+            )
 
             val window = SlidingWindowResolver.resolveWindow(
                 queue = playableItems,
@@ -239,15 +235,7 @@ class PlaybackService : MediaSessionService() {
 
             val currentTrack = window.current
             if (currentTrack == null) {
-                if (player.mediaItemCount == 0) return@withLock
-                savePositionJob?.cancel()
-                savePositionJob = null
-                player.removeListener(playerListener)
-                player.stop()
-                player.clearMediaItems()
-                previousMediaId = null
-                completedEpisodeTracker.resetAll()
-                player.addListener(playerListener)
+                clearPlayer()
                 return@withLock
             }
 
@@ -323,9 +311,14 @@ class PlaybackService : MediaSessionService() {
 
             if (shouldPlay) {
                 startPeriodicSave()
-                if (currentTrack is PlaybackTrack.EpisodeTrack) {
-                    appSettingsDataStore.setActiveEpisodeId(currentTrack.episode.id)
-                    smartListeningManager.forceDownloadImmediately(currentTrack.episode.id)
+                when (currentTrack) {
+                    is PlaybackTrack.EpisodeTrack -> {
+                        appSettingsDataStore.setActiveQueueItemId("episode:${currentTrack.episode.id}")
+                        smartListeningManager.forceDownloadImmediately(currentTrack.episode.id)
+                    }
+                    is PlaybackTrack.AudiobookChapterTrack -> {
+                        appSettingsDataStore.setActiveQueueItemId("audiobook:${currentTrack.audiobook.id}")
+                    }
                 }
             } else {
                 savePositionJob?.cancel()
@@ -334,13 +327,29 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    private fun clearPlayer() {
+        player.removeListener(playerListener)
+        player.playWhenReady = false
+        if (player.mediaItemCount > 0) {
+            savePositionJob?.cancel()
+            savePositionJob = null
+            player.stop()
+            player.clearMediaItems()
+            previousMediaId = null
+            completedEpisodeTracker.resetAll()
+        }
+        player.addListener(playerListener)
+    }
+
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) {
-                currentEpisodeId()?.let { episodeId ->
-                    smartListeningManager.forceDownloadImmediately(episodeId)
+                currentMediaQueueId()?.let { queueId ->
+                    if (queueId is MediaQueueId.Episode) {
+                        smartListeningManager.forceDownloadImmediately(queueId.episodeId)
+                    }
                     serviceScope.launch {
-                        appSettingsDataStore.setActiveEpisodeId(episodeId)
+                        appSettingsDataStore.setActiveQueueItemId(queueId.toQueueItemId())
                     }
                 }
                 startPeriodicSave()
@@ -426,9 +435,7 @@ class PlaybackService : MediaSessionService() {
             } else if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK && nextMediaId != null) {
                 val nextQueueId = MediaQueueId.fromMediaId(nextMediaId)
                 serviceScope.launch {
-                    if (nextQueueId is MediaQueueId.Episode) {
-                        appSettingsDataStore.setActiveEpisodeId(nextQueueId.episodeId)
-                    }
+                    nextQueueId?.let { appSettingsDataStore.setActiveQueueItemId(it.toQueueItemId()) }
                     reconcileQueueWithDatabase()
                 }
             }
@@ -557,9 +564,8 @@ class PlaybackService : MediaSessionService() {
             }
 
             if (nextMediaId != null) {
-                val nextQueueId = MediaQueueId.fromMediaId(nextMediaId)
-                if (nextQueueId is MediaQueueId.Episode) {
-                    appSettingsDataStore.setActiveEpisodeId(nextQueueId.episodeId)
+                MediaQueueId.fromMediaId(nextMediaId)?.let { nextQueueId ->
+                    appSettingsDataStore.setActiveQueueItemId(nextQueueId.toQueueItemId())
                 }
             }
 
@@ -584,6 +590,27 @@ class PlaybackService : MediaSessionService() {
     }
 }
 
+internal fun resolveEffectiveQueueTargetItemId(
+    playableItems: List<PlayableItem>,
+    targetQueueItemId: String?,
+    preferFirstItem: Boolean,
+    currentMediaQueueId: MediaQueueId?,
+    activeEpisodeId: Long? = null,
+    activeQueueItemId: String? = null
+): String? {
+    val storedTargetItemId = activeQueueItemId ?: activeEpisodeId?.let { "episode:$it" }
+    val storedTargetStillQueued = storedTargetItemId != null && playableItems.any { item ->
+        item.queueItemId == storedTargetItemId
+    }
+    return when {
+        targetQueueItemId != null -> targetQueueItemId
+        preferFirstItem -> playableItems.firstOrNull()?.queueItemId
+        currentMediaQueueId != null -> null
+        storedTargetStillQueued -> storedTargetItemId
+        else -> playableItems.firstOrNull()?.queueItemId
+    }
+}
+
 internal fun buildEpisodeCustomCacheKey(episodeId: Long): String = "episode_$episodeId"
 
 internal fun resolveMeaningfulPlaybackPosition(
@@ -596,7 +623,7 @@ internal fun resolveMeaningfulPlaybackPosition(
     else -> lastSignificantPositionMs?.takeIf { it > 0L }
 }
 
-@UnstableApi
+@OptIn(UnstableApi::class)
 private class PlayPauseOnlyMediaNotificationProvider(
     context: android.content.Context
 ) : DefaultMediaNotificationProvider(context) {
@@ -616,7 +643,7 @@ private class PlayPauseOnlyMediaNotificationProvider(
         )
 }
 
-@UnstableApi
+@OptIn(UnstableApi::class)
 internal fun mediaNotificationPlayerCommands(): Player.Commands =
     MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS
         .buildUpon()

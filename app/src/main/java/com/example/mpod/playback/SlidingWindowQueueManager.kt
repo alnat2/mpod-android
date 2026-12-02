@@ -21,6 +21,11 @@ sealed class MediaQueueId {
         is Audiobook -> "audiobook:$audiobookId:$trackId"
     }
 
+    fun toQueueItemId(): String = when (this) {
+        is Episode -> "episode:$episodeId"
+        is Audiobook -> "audiobook:$audiobookId"
+    }
+
     companion object {
         fun fromMediaId(mediaId: String?): MediaQueueId? {
             if (mediaId == null) return null
