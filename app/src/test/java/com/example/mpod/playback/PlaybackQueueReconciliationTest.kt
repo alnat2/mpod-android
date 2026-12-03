@@ -517,10 +517,10 @@ class PlaybackQueueReconciliationTest {
         firstStarted.await()
 
         var currentItem = "audiobook:2"
-        val secondJob = launch {
+        // UNDISPATCHED starts immediately and parks on mutex.withLock before currentItem mutates.
+        val secondJob = launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
             persistSerializedQueueItemId(mutex, fakeStore) { currentItem }
         }
-        // Re-check that if item changes while secondJob waits for mutex, resolved closure sees latest state.
         currentItem = "audiobook:3"
         kotlinx.coroutines.yield()
         assertEquals(listOf<String?>(), written)
@@ -531,6 +531,14 @@ class PlaybackQueueReconciliationTest {
 
         assertEquals(listOf("episode:1", "audiobook:3"), written)
         assertEquals("audiobook:3", fakeStore.getActiveQueueItemId())
+    }
+
+    @Test
+    fun shouldAutoPlayAfterQueueRebuild_respectsPrePrepareEndedState() {
+        assertFalse(shouldAutoPlayAfterQueueRebuild(forcePlayPreferred = false, playWhenReady = true, wasEnded = true))
+        assertTrue(shouldAutoPlayAfterQueueRebuild(forcePlayPreferred = true, playWhenReady = false, wasEnded = true))
+        assertTrue(shouldAutoPlayAfterQueueRebuild(forcePlayPreferred = false, playWhenReady = true, wasEnded = false))
+        assertFalse(shouldAutoPlayAfterQueueRebuild(forcePlayPreferred = false, playWhenReady = false, wasEnded = false))
     }
 
     private fun episodeItem(episodeId: Long, position: Int) =

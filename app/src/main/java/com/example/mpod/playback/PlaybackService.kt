@@ -34,6 +34,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -115,7 +116,7 @@ class PlaybackService : MediaSessionService() {
         }
 
         serviceScope.launch {
-            queueInvalidator.events.collectLatest {
+            queueInvalidator.events.collect {
                 reconcileQueueWithDatabase()
             }
         }
@@ -287,6 +288,9 @@ class PlaybackService : MediaSessionService() {
                 return@withLock
             }
 
+            // Capture pre-prepare state because setMediaItems/prepare transitions STATE_ENDED -> STATE_BUFFERING.
+            val wasEnded = player.playbackState == Player.STATE_ENDED
+
             // Rebuild sliding window [Current, Next] in ExoPlayer
             if (shouldSavePositionBeforeQueueRebuild(
                     hasCurrentItem = currentMediaQueueId != null,
@@ -312,24 +316,25 @@ class PlaybackService : MediaSessionService() {
             applyingSettingsSpeed = false
 
             player.prepare()
-            val shouldPlay = forcePlayPreferred || (player.playWhenReady && player.playbackState != Player.STATE_ENDED)
+            val shouldPlay = shouldAutoPlayAfterQueueRebuild(
+                forcePlayPreferred = forcePlayPreferred,
+                playWhenReady = player.playWhenReady,
+                wasEnded = wasEnded
+            )
             player.playWhenReady = shouldPlay
             player.addListener(playerListener)
 
             if (shouldPlay) {
                 startPeriodicSave()
-                when (currentTrack) {
-                    is PlaybackTrack.EpisodeTrack -> {
-                        persistSerializedQueueItemId(activeQueueItemMutex, appSettingsDataStore) {
-                            "episode:${currentTrack.episode.id}"
-                        }
-                        smartListeningManager.forceDownloadImmediately(currentTrack.episode.id)
-                    }
-                    is PlaybackTrack.AudiobookChapterTrack -> {
-                        persistSerializedQueueItemId(activeQueueItemMutex, appSettingsDataStore) {
-                            "audiobook:${currentTrack.audiobook.id}"
-                        }
-                    }
+                if (currentTrack is PlaybackTrack.EpisodeTrack) {
+                    smartListeningManager.forceDownloadImmediately(currentTrack.episode.id)
+                }
+                val activeQueueId = when (currentTrack) {
+                    is PlaybackTrack.EpisodeTrack -> "episode:${currentTrack.episode.id}"
+                    is PlaybackTrack.AudiobookChapterTrack -> "audiobook:${currentTrack.audiobook.id}"
+                }
+                withContext(NonCancellable) {
+                    persistSerializedQueueItemId(activeQueueItemMutex, appSettingsDataStore) { activeQueueId }
                 }
             } else {
                 savePositionJob?.cancel()
@@ -446,12 +451,9 @@ class PlaybackService : MediaSessionService() {
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && finishedMediaId != null) {
                 handleTrackCompleted(finishedMediaId, nextMediaId)
             } else if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK && nextMediaId != null) {
-                val nextQueueId = MediaQueueId.fromMediaId(nextMediaId)
                 serviceScope.launch {
-                    nextQueueId?.let {
-                        persistSerializedQueueItemId(activeQueueItemMutex, appSettingsDataStore) {
-                            it.toQueueItemId()
-                        }
+                    persistSerializedQueueItemId(activeQueueItemMutex, appSettingsDataStore) {
+                        currentMediaQueueId()?.toQueueItemId()
                     }
                     reconcileQueueWithDatabase()
                 }
@@ -581,10 +583,8 @@ class PlaybackService : MediaSessionService() {
             }
 
             if (nextMediaId != null) {
-                MediaQueueId.fromMediaId(nextMediaId)?.let { nextQueueId ->
-                    persistSerializedQueueItemId(activeQueueItemMutex, appSettingsDataStore) {
-                        nextQueueId.toQueueItemId()
-                    }
+                persistSerializedQueueItemId(activeQueueItemMutex, appSettingsDataStore) {
+                    currentMediaQueueId()?.toQueueItemId()
                 }
             }
 
@@ -641,6 +641,13 @@ internal fun resolveMeaningfulPlaybackPosition(
     allowExplicitZero -> 0L
     else -> lastSignificantPositionMs?.takeIf { it > 0L }
 }
+
+/** Evaluates autoplay on queue rebuild using pre-prepare ended state so STATE_ENDED stays paused unless forced. */
+internal fun shouldAutoPlayAfterQueueRebuild(
+    forcePlayPreferred: Boolean,
+    playWhenReady: Boolean,
+    wasEnded: Boolean
+): Boolean = forcePlayPreferred || (playWhenReady && !wasEnded)
 
 /** Avoids overwriting completion state (isListened/position) when rebuilding right after STATE_ENDED. */
 internal fun shouldSavePositionBeforeQueueRebuild(
