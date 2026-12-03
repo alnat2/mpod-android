@@ -534,6 +534,194 @@ class AudiobookPlaybackE2ETest {
         }
     }
 
+    @Test
+    fun finalChapterEnded_withQueuedNextEpisode_preservesResetProgressAndPlaysNext() {
+        val application = app ?: error("Application not initialized")
+        val ch1File = createTestWavFile(application, "e2e_final_ch1.wav", durationSeconds = 4)
+        val epFile = createTestWavFile(application, "e2e_next_ep.wav", durationSeconds = 10)
+        tempAudioFiles += ch1File
+        tempAudioFiles += epFile
+
+        val (bookId, track1Id, epId) = runBlocking(Dispatchers.IO) {
+            val dao = application.database.audiobookDao()
+            val bId = dao.insertAudiobook(
+                AudiobookEntity(
+                    title = "Single Chapter Ending Book",
+                    author = "Author",
+                    folderUri = "file://${ch1File.parentFile!!.absolutePath}",
+                    durationSeconds = 4L
+                )
+            )
+            val t1 = dao.insertTrack(
+                AudiobookTrackEntity(
+                    audiobookId = bId,
+                    title = "Only Chapter",
+                    fileUri = Uri.fromFile(ch1File).toString(),
+                    trackNumber = 1,
+                    durationSeconds = 4L,
+                    isAvailable = true
+                )
+            )
+            val podId = application.database.podcastDao().insert(
+                PodcastEntity(feedUrl = "https://example.com/ended.xml", title = "Next Pod")
+            )
+            val nextEpId = application.database.episodeDao().insertEpisode(
+                EpisodeEntity(
+                    podcastId = podId,
+                    guid = "ended-next-ep",
+                    title = "Next Episode After Ended",
+                    audioUrl = "https://example.com/ended_next.mp3",
+                    isDownloaded = true,
+                    localFilePath = epFile.absolutePath,
+                    durationSeconds = 10L
+                )
+            )
+            application.playlistRepository.addAudiobookToPlaylist(bId)
+            Triple(bId, t1, nextEpId)
+        }
+
+        val activeController = connectMediaController()
+        val ch1MediaId = "audiobook:$bookId:$track1Id"
+        val nextEpMediaId = "episode:$epId"
+
+        runOnMain {
+            val args = Bundle().apply {
+                putString(PlaybackService.EXTRA_TARGET_ITEM_ID, ch1MediaId)
+                putLong(PlaybackService.EXTRA_SEEK_POSITION_MS, 2_800L)
+            }
+            activeController.sendCustomCommand(
+                SessionCommand(PlaybackService.CUSTOM_COMMAND_PLAY_ITEM, Bundle.EMPTY),
+                args
+            )
+        }
+
+        waitUntilCondition(timeoutMs = 8_000L) {
+            runOnMain {
+                activeController.isPlaying &&
+                    activeController.currentMediaItem?.mediaId == ch1MediaId &&
+                    activeController.mediaItemCount == 1
+            }
+        }
+
+        // Queue episode directly in Room without pre-buffering it as window.next, so ch1 reaches STATE_ENDED
+        // cleanly and handleTrackCompleted rebuilds the queue while ExoPlayer is in STATE_ENDED.
+        runBlocking(Dispatchers.IO) {
+            application.playlistRepository.addEpisodeToPlaylist(epId)
+        }
+
+        waitUntilCondition(timeoutMs = 8_000L) {
+            runOnMain {
+                activeController.isPlaying &&
+                    activeController.currentMediaItem?.mediaId == nextEpMediaId &&
+                    activeController.playbackState == Player.STATE_READY
+            }
+        }
+
+        waitUntilCondition(timeoutMs = 5_000L) {
+            runBlocking(Dispatchers.IO) {
+                val track = application.database.audiobookDao().getTrackById(track1Id)
+                val queue = application.playlistRepository.getPlayableItems()
+                track != null &&
+                    track.playbackPositionMs == 0L &&
+                    !track.isListened &&
+                    queue.none { it.queueItemId == "audiobook:$bookId" } &&
+                    queue.any { it.queueItemId == "episode:$epId" }
+            }
+        }
+    }
+
+    @Test
+    fun emptyPlayer_homePlayButton_loadsAndStartsAudiobook() {
+        val (bookId, track1Id, _) = seedAudiobookInPlaylist(staleActiveEpisodeId = 777_777L)
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        val activeController = connectMediaController()
+        val expectedMediaId = "audiobook:$bookId:$track1Id"
+
+        composeRule.waitUntil(timeoutMillis = 8_000L) {
+            runCatching {
+                composeRule.onAllNodesWithText("E2E Audiobook").onFirst().assertIsDisplayed()
+                true
+            }.getOrDefault(false)
+        }
+
+        waitUntilCondition(timeoutMs = 8_000L) {
+            runOnMain { activeController.isConnected && activeController.mediaItemCount > 0 }
+        }
+
+        runOnMain {
+            activeController.stop()
+            activeController.clearMediaItems()
+        }
+        waitUntilCondition(timeoutMs = 5_000L) {
+            runOnMain {
+                activeController.mediaItemCount == 0 &&
+                    activeController.playbackState == Player.STATE_IDLE
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onAllNodesWithContentDescription("Play").onFirst().performClick()
+
+        waitUntilCondition(timeoutMs = 8_000L) {
+            runOnMain {
+                activeController.isPlaying &&
+                    activeController.currentMediaItem?.mediaId == expectedMediaId &&
+                    activeController.playbackState == Player.STATE_READY
+            }
+        }
+        assertPositionAdvances(activeController)
+    }
+
+    @Test
+    fun emptyPlayer_miniPlayerPlayButton_loadsAndStartsAudiobook() {
+        val (bookId, track1Id, _) = seedAudiobookInPlaylist(staleActiveEpisodeId = 666_666L)
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        val activeController = connectMediaController()
+        val expectedMediaId = "audiobook:$bookId:$track1Id"
+
+        composeRule.waitUntil(timeoutMillis = 8_000L) {
+            runCatching {
+                composeRule.onNodeWithText("Abooks").assertIsDisplayed()
+                true
+            }.getOrDefault(false)
+        }
+        composeRule.onNodeWithText("Abooks").performClick()
+
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
+            runCatching {
+                composeRule.onNodeWithTag("mini_player").assertIsDisplayed()
+                true
+            }.getOrDefault(false)
+        }
+
+        waitUntilCondition(timeoutMs = 8_000L) {
+            runOnMain { activeController.isConnected && activeController.mediaItemCount > 0 }
+        }
+
+        runOnMain {
+            activeController.stop()
+            activeController.clearMediaItems()
+        }
+        waitUntilCondition(timeoutMs = 5_000L) {
+            runOnMain {
+                activeController.mediaItemCount == 0 &&
+                    activeController.playbackState == Player.STATE_IDLE
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("mini_player_play_pause").performClick()
+
+        waitUntilCondition(timeoutMs = 8_000L) {
+            runOnMain {
+                activeController.isPlaying &&
+                    activeController.currentMediaItem?.mediaId == expectedMediaId &&
+                    activeController.playbackState == Player.STATE_READY
+            }
+        }
+        assertPositionAdvances(activeController)
+    }
+
     private fun seedAudiobookInPlaylist(staleActiveEpisodeId: Long?): Triple<Long, Long, Long> {
         val application = app ?: error("Application not initialized")
         val ch1File = createTestWavFile(application, "e2e_ch1.wav", durationSeconds = 30)

@@ -51,18 +51,23 @@ if [[ "$(adb "${ADB_ARGS[@]}" get-state 2>/dev/null | tr -d '\r')" != "device" ]
   exit 1
 fi
 
+PRE_BUILD_FP="$(python3 "$REPO_ROOT/scripts/verification_gate.py" --print-fingerprint)"
+if [[ -z "$PRE_BUILD_FP" ]]; then
+  echo "ERROR: Unable to compute pre-build verification fingerprint." >&2
+  exit 1
+fi
+
 ./gradlew assembleDebug assembleDebugAndroidTest
 
 adb "${ADB_ARGS[@]}" install -r -t app/build/outputs/apk/debug/app-debug.apk
 adb "${ADB_ARGS[@]}" install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 
 RUNNER_COMPONENT="$(
-  adb "${ADB_ARGS[@]}" shell pm list instrumentation 2>/dev/null | tr -d '\r' |
-    sed -nE 's/^instrumentation:([^[:space:]]*AndroidJUnitRunner).*/\1/p' |
-    grep -E 'mpod' | head -n 1 || true
+  adb "${ADB_ARGS[@]}" shell pm list instrumentation 2>/dev/null |
+    python3 "$REPO_ROOT/scripts/verification_gate.py" --resolve-runner "com.prod.mpod.test"
 )"
 if [[ -z "$RUNNER_COMPONENT" ]]; then
-  echo "ERROR: Unable to resolve mpod AndroidJUnitRunner via pm list instrumentation." >&2
+  echo "ERROR: Unable to resolve mpod AndroidJUnitRunner for com.prod.mpod.test via pm list instrumentation." >&2
   exit 1
 fi
 
@@ -89,5 +94,5 @@ if [[ -z "$TEST_COUNT" ]]; then
 fi
 
 if [[ "$MODE" == "full" || "$MODE" == "baseline" ]]; then
-  python3 "$REPO_ROOT/scripts/verification_gate.py" --write-stamp "$TEST_COUNT" "$MODE"
+  python3 "$REPO_ROOT/scripts/verification_gate.py" --write-stamp "$TEST_COUNT" "$MODE" --expected-fingerprint "$PRE_BUILD_FP"
 fi
