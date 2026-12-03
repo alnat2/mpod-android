@@ -167,4 +167,44 @@ class HomePlaybackIntentTest {
         org.junit.Assert.assertEquals(25, state.positionSeconds)
         org.junit.Assert.assertEquals(300, state.durationSeconds)
     }
+
+    @Test
+    fun `prepareIfNeededAndPlay skips prepare when ready without error`() {
+        val mockPlayer = org.mockito.Mockito.mock(androidx.media3.common.Player::class.java)
+        org.mockito.Mockito.`when`(mockPlayer.playerError).thenReturn(null)
+        org.mockito.Mockito.`when`(mockPlayer.playbackState).thenReturn(androidx.media3.common.Player.STATE_READY)
+
+        mockPlayer.prepareIfNeededAndPlay()
+
+        org.mockito.Mockito.verify(mockPlayer, org.mockito.Mockito.never()).prepare()
+        org.mockito.Mockito.verify(mockPlayer).play()
+    }
+
+    @Test
+    fun `prepareIfNeededAndPlay prepares before play when idle or errored`() {
+        val idlePlayer = org.mockito.Mockito.mock(androidx.media3.common.Player::class.java)
+        org.mockito.Mockito.`when`(idlePlayer.playerError).thenReturn(null)
+        org.mockito.Mockito.`when`(idlePlayer.playbackState).thenReturn(androidx.media3.common.Player.STATE_IDLE)
+
+        idlePlayer.prepareIfNeededAndPlay()
+
+        val idleOrder = org.mockito.Mockito.inOrder(idlePlayer)
+        idleOrder.verify(idlePlayer).prepare()
+        idleOrder.verify(idlePlayer).play()
+
+        val erroredPlayer = org.mockito.Mockito.mock(androidx.media3.common.Player::class.java)
+        val mockError = androidx.media3.common.PlaybackException(
+            "Source error",
+            null,
+            androidx.media3.common.PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND
+        )
+        org.mockito.Mockito.`when`(erroredPlayer.playerError).thenReturn(mockError)
+        org.mockito.Mockito.`when`(erroredPlayer.playbackState).thenReturn(androidx.media3.common.Player.STATE_ENDED)
+
+        erroredPlayer.prepareIfNeededAndPlay()
+
+        val errorOrder = org.mockito.Mockito.inOrder(erroredPlayer)
+        errorOrder.verify(erroredPlayer).prepare()
+        errorOrder.verify(erroredPlayer).play()
+    }
 }

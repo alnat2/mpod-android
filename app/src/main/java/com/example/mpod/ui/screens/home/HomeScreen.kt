@@ -183,8 +183,7 @@ fun HomeRoute(
                     if (player.mediaItemCount == 0 && currentPlayingEpisode != null) {
                         sendPlayItemCommand(player, currentPlayingEpisode.id)
                     } else {
-                        if (player.playerError != null) player.prepare()
-                        player.play()
+                        player.prepareIfNeededAndPlay()
                     }
                 }
             }
@@ -235,8 +234,7 @@ fun HomeRoute(
                     if (seekPosMs != null) {
                         player.seekTo(index, seekPosMs)
                     }
-                    if (player.playerError != null) player.prepare()
-                    player.play()
+                    player.prepareIfNeededAndPlay()
                 } else {
                     sendPlayItemCommand(player, episodeId)
                 }
@@ -287,8 +285,7 @@ fun HomeRoute(
                     }
                     if (existingIndex != null) {
                         player.seekTo(existingIndex, track.playbackPositionMs)
-                        if (player.playerError != null) player.prepare()
-                        player.play()
+                        player.prepareIfNeededAndPlay()
                     } else {
                         val targetId = "audiobook:${currentPlayingEpisode.audiobookId}:${track.id}"
                         val command = androidx.media3.session.SessionCommand(
@@ -821,6 +818,14 @@ internal fun Player?.toHomePlaybackUiState(
 
 internal fun playbackIntentActive(playWhenReady: Boolean, hasError: Boolean = false): Boolean =
     playWhenReady && !hasError
+
+/** Prepares an idle or errored player before starting playback (shared by Home and MiniPlayer controls). */
+internal fun Player.prepareIfNeededAndPlay() {
+    if (playerError != null || playbackState == Player.STATE_IDLE) {
+        prepare()
+    }
+    play()
+}
 
 private fun Float?.toSpeedLabel(): String = when (this) {
     0.5f -> "0.5"

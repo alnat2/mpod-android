@@ -56,6 +56,7 @@ import com.example.mpod.ui.components.MpodStatusBanner
 import com.example.mpod.ui.components.StatusBannerType
 import com.example.mpod.ui.screens.home.HomeRoute
 import com.example.mpod.ui.screens.home.playbackIntentActive
+import com.example.mpod.ui.screens.home.prepareIfNeededAndPlay
 import com.example.mpod.ui.screens.settings.AddProxyScreen
 import com.example.mpod.ui.screens.settings.EditProxyScreen
 import com.example.mpod.ui.screens.settings.SettingsRoute
@@ -396,10 +397,7 @@ fun AppNavigation(
                         )
                         player.sendCustomCommand(command, android.os.Bundle.EMPTY)
                     } else {
-                        if (player.playerError != null) {
-                            player.prepare()
-                        }
-                        player.play()
+                        player.prepareIfNeededAndPlay()
                     }
                 }
             },

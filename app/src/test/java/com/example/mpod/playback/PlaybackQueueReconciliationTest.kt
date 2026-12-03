@@ -1,6 +1,7 @@
 package com.example.mpod.playback
 
 import androidx.media3.common.Player
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -490,6 +491,46 @@ class PlaybackQueueReconciliationTest {
                 currentPositionMs = 0L
             )
         )
+    }
+
+    @Test
+    fun persistSerializedQueueItemId_serializesConcurrentWritesAndResolvesLatestInsideLock() = kotlinx.coroutines.runBlocking {
+        val mutex = kotlinx.coroutines.sync.Mutex()
+        val firstStarted = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val allowFirstFinish = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val written = mutableListOf<String?>()
+
+        val fakeStore = object : com.example.mpod.data.local.preferences.FakeAppSettingsStore() {
+            override suspend fun setActiveQueueItemId(queueItemId: String?) {
+                if (queueItemId == "episode:1") {
+                    firstStarted.complete(Unit)
+                    allowFirstFinish.await()
+                }
+                written += queueItemId
+                super.setActiveQueueItemId(queueItemId)
+            }
+        }
+
+        val firstJob = launch {
+            persistSerializedQueueItemId(mutex, fakeStore) { "episode:1" }
+        }
+        firstStarted.await()
+
+        var currentItem = "audiobook:2"
+        val secondJob = launch {
+            persistSerializedQueueItemId(mutex, fakeStore) { currentItem }
+        }
+        // Re-check that if item changes while secondJob waits for mutex, resolved closure sees latest state.
+        currentItem = "audiobook:3"
+        kotlinx.coroutines.yield()
+        assertEquals(listOf<String?>(), written)
+
+        allowFirstFinish.complete(Unit)
+        firstJob.join()
+        secondJob.join()
+
+        assertEquals(listOf("episode:1", "audiobook:3"), written)
+        assertEquals("audiobook:3", fakeStore.getActiveQueueItemId())
     }
 
     private fun episodeItem(episodeId: Long, position: Int) =

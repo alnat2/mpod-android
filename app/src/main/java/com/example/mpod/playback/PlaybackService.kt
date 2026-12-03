@@ -74,6 +74,7 @@ class PlaybackService : MediaSessionService() {
     private var applyingSettingsSpeed = false
     private var cachedSettings: AppSettings? = null
     private val queueReconciliationMutex = Mutex()
+    private val activeQueueItemMutex = Mutex()
 
     @OptIn(UnstableApi::class)
     override fun onCreate() {
@@ -319,11 +320,15 @@ class PlaybackService : MediaSessionService() {
                 startPeriodicSave()
                 when (currentTrack) {
                     is PlaybackTrack.EpisodeTrack -> {
-                        appSettingsDataStore.setActiveQueueItemId("episode:${currentTrack.episode.id}")
+                        persistSerializedQueueItemId(activeQueueItemMutex, appSettingsDataStore) {
+                            "episode:${currentTrack.episode.id}"
+                        }
                         smartListeningManager.forceDownloadImmediately(currentTrack.episode.id)
                     }
                     is PlaybackTrack.AudiobookChapterTrack -> {
-                        appSettingsDataStore.setActiveQueueItemId("audiobook:${currentTrack.audiobook.id}")
+                        persistSerializedQueueItemId(activeQueueItemMutex, appSettingsDataStore) {
+                            "audiobook:${currentTrack.audiobook.id}"
+                        }
                     }
                 }
             } else {
@@ -336,9 +341,9 @@ class PlaybackService : MediaSessionService() {
     private fun clearPlayer() {
         player.removeListener(playerListener)
         player.playWhenReady = false
+        savePositionJob?.cancel()
+        savePositionJob = null
         if (player.mediaItemCount > 0) {
-            savePositionJob?.cancel()
-            savePositionJob = null
             player.stop()
             player.clearMediaItems()
             previousMediaId = null
@@ -355,7 +360,9 @@ class PlaybackService : MediaSessionService() {
                         smartListeningManager.forceDownloadImmediately(queueId.episodeId)
                     }
                     serviceScope.launch {
-                        appSettingsDataStore.setActiveQueueItemId(queueId.toQueueItemId())
+                        persistSerializedQueueItemId(activeQueueItemMutex, appSettingsDataStore) {
+                            currentMediaQueueId()?.toQueueItemId() ?: queueId.toQueueItemId()
+                        }
                     }
                 }
                 startPeriodicSave()
@@ -441,7 +448,11 @@ class PlaybackService : MediaSessionService() {
             } else if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK && nextMediaId != null) {
                 val nextQueueId = MediaQueueId.fromMediaId(nextMediaId)
                 serviceScope.launch {
-                    nextQueueId?.let { appSettingsDataStore.setActiveQueueItemId(it.toQueueItemId()) }
+                    nextQueueId?.let {
+                        persistSerializedQueueItemId(activeQueueItemMutex, appSettingsDataStore) {
+                            it.toQueueItemId()
+                        }
+                    }
                     reconcileQueueWithDatabase()
                 }
             }
@@ -571,7 +582,9 @@ class PlaybackService : MediaSessionService() {
 
             if (nextMediaId != null) {
                 MediaQueueId.fromMediaId(nextMediaId)?.let { nextQueueId ->
-                    appSettingsDataStore.setActiveQueueItemId(nextQueueId.toQueueItemId())
+                    persistSerializedQueueItemId(activeQueueItemMutex, appSettingsDataStore) {
+                        nextQueueId.toQueueItemId()
+                    }
                 }
             }
 
@@ -639,6 +652,17 @@ internal fun shouldSavePositionBeforeQueueRebuild(
     playbackState != Player.STATE_IDLE &&
     playbackState != Player.STATE_ENDED &&
     (isPlaying || currentPositionMs > 0L)
+
+/** Serializes activeQueueItemId writes so concurrent player callbacks preserve FIFO order. */
+internal suspend fun persistSerializedQueueItemId(
+    mutex: Mutex,
+    appSettingsStore: AppSettingsStore,
+    resolveQueueItemId: () -> String?
+) {
+    mutex.withLock {
+        resolveQueueItemId()?.let { appSettingsStore.setActiveQueueItemId(it) }
+    }
+}
 
 @OptIn(UnstableApi::class)
 private class PlayPauseOnlyMediaNotificationProvider(
