@@ -1,5 +1,6 @@
 package com.example.mpod.playback
 
+import androidx.media3.common.Player
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -435,6 +436,58 @@ class PlaybackQueueReconciliationTest {
                 currentMediaQueueId = null,
                 activeEpisodeId = null,
                 activeQueueItemId = "audiobook:999"
+            )
+        )
+    }
+
+    @Test
+    fun shouldSavePositionBeforeQueueRebuild_skipsEndedAndIdleStates() {
+        assertFalse(
+            shouldSavePositionBeforeQueueRebuild(
+                hasCurrentItem = true,
+                playbackState = Player.STATE_ENDED,
+                isPlaying = false,
+                currentPositionMs = 120_000L
+            )
+        )
+        assertFalse(
+            shouldSavePositionBeforeQueueRebuild(
+                hasCurrentItem = true,
+                playbackState = Player.STATE_IDLE,
+                isPlaying = false,
+                currentPositionMs = 120_000L
+            )
+        )
+        assertFalse(
+            shouldSavePositionBeforeQueueRebuild(
+                hasCurrentItem = false,
+                playbackState = Player.STATE_READY,
+                isPlaying = true,
+                currentPositionMs = 120_000L
+            )
+        )
+        assertFalse(
+            shouldSavePositionBeforeQueueRebuild(
+                hasCurrentItem = true,
+                playbackState = Player.STATE_READY,
+                isPlaying = false,
+                currentPositionMs = 0L
+            )
+        )
+        assertTrue(
+            shouldSavePositionBeforeQueueRebuild(
+                hasCurrentItem = true,
+                playbackState = Player.STATE_READY,
+                isPlaying = false,
+                currentPositionMs = 5_000L
+            )
+        )
+        assertTrue(
+            shouldSavePositionBeforeQueueRebuild(
+                hasCurrentItem = true,
+                playbackState = Player.STATE_BUFFERING,
+                isPlaying = true,
+                currentPositionMs = 0L
             )
         )
     }

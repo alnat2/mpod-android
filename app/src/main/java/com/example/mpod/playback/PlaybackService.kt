@@ -287,7 +287,13 @@ class PlaybackService : MediaSessionService() {
             }
 
             // Rebuild sliding window [Current, Next] in ExoPlayer
-            if (currentMediaQueueId != null && player.playbackState != Player.STATE_IDLE && (player.isPlaying || player.currentPosition > 0L)) {
+            if (shouldSavePositionBeforeQueueRebuild(
+                    hasCurrentItem = currentMediaQueueId != null,
+                    playbackState = player.playbackState,
+                    isPlaying = player.isPlaying,
+                    currentPositionMs = player.currentPosition
+                )
+            ) {
                 saveCurrentPosition(force = true)
             }
 
@@ -622,6 +628,17 @@ internal fun resolveMeaningfulPlaybackPosition(
     allowExplicitZero -> 0L
     else -> lastSignificantPositionMs?.takeIf { it > 0L }
 }
+
+/** Avoids overwriting completion state (isListened/position) when rebuilding right after STATE_ENDED. */
+internal fun shouldSavePositionBeforeQueueRebuild(
+    hasCurrentItem: Boolean,
+    playbackState: Int,
+    isPlaying: Boolean,
+    currentPositionMs: Long
+): Boolean = hasCurrentItem &&
+    playbackState != Player.STATE_IDLE &&
+    playbackState != Player.STATE_ENDED &&
+    (isPlaying || currentPositionMs > 0L)
 
 @OptIn(UnstableApi::class)
 private class PlayPauseOnlyMediaNotificationProvider(
