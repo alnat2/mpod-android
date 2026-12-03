@@ -30,6 +30,7 @@ class MpodApplication : Application(), ImageLoaderFactory, Configuration.Provide
     @Inject lateinit var autoRefreshScheduler: AutoRefreshScheduler
     @Inject lateinit var shareImportManager: ShareImportManager
     @Inject lateinit var workerFactory: HiltWorkerFactory
+    // Exposed internal so androidTest suites running under AndroidJUnitRunner can inspect real Hilt instances.
     @Inject internal lateinit var database: MpodDatabase
     @Inject internal lateinit var playlistRepository: PlaylistRepository
     @Inject internal lateinit var queueInvalidator: PlaybackQueueInvalidator

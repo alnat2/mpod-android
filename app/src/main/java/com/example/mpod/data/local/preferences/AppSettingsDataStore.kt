@@ -26,6 +26,8 @@ data class AppSettings(
     val proxyPassword: String = "",
     val themeMode: String = "System",
     val activeEpisodeId: Long? = null,
+    // Backward-compatible default for callers/tests constructing AppSettings(activeEpisodeId = ...);
+    // DataStore reads populate activeQueueItemId from persisted preferences in AppSettingsDataStore.
     val activeQueueItemId: String? = activeEpisodeId?.let { "episode:$it" },
     val playbackSpeed: Float = 1.0f,
     val audiobookPlaybackSpeed: Float = 1.0f,
@@ -65,8 +67,8 @@ interface AppSettingsStore {
     suspend fun setThemeMode(theme: String)
     suspend fun setActiveEpisodeId(episodeId: Long?)
     suspend fun getActiveEpisodeId(): Long?
-    suspend fun setActiveQueueItemId(queueItemId: String?) {}
-    suspend fun getActiveQueueItemId(): String? = null
+    suspend fun setActiveQueueItemId(queueItemId: String?)
+    suspend fun getActiveQueueItemId(): String?
     suspend fun setPlaybackSpeed(speed: Float)
     suspend fun setAudiobookPlaybackSpeed(speed: Float)
     suspend fun setAudiobooksFolderUri(uri: String?)
