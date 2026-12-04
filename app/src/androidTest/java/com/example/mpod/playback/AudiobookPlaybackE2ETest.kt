@@ -537,7 +537,7 @@ class AudiobookPlaybackE2ETest {
     @Test
     fun finalChapterEnded_withQueuedNextEpisode_preservesResetProgressAndPlaysNext() {
         val application = app ?: error("Application not initialized")
-        val ch1File = createTestWavFile(application, "e2e_final_ch1.wav", durationSeconds = 4)
+        val ch1File = createTestWavFile(application, "e2e_final_ch1.wav", durationSeconds = 6)
         val epFile = createTestWavFile(application, "e2e_next_ep.wav", durationSeconds = 10)
         tempAudioFiles += ch1File
         tempAudioFiles += epFile
@@ -549,7 +549,7 @@ class AudiobookPlaybackE2ETest {
                     title = "Single Chapter Ending Book",
                     author = "Author",
                     folderUri = "file://${ch1File.parentFile!!.absolutePath}",
-                    durationSeconds = 4L
+                    durationSeconds = 6L
                 )
             )
             val t1 = dao.insertTrack(
@@ -558,7 +558,7 @@ class AudiobookPlaybackE2ETest {
                     title = "Only Chapter",
                     fileUri = Uri.fromFile(ch1File).toString(),
                     trackNumber = 1,
-                    durationSeconds = 4L,
+                    durationSeconds = 6L,
                     isAvailable = true
                 )
             )
@@ -587,7 +587,7 @@ class AudiobookPlaybackE2ETest {
         runOnMain {
             val args = Bundle().apply {
                 putString(PlaybackService.EXTRA_TARGET_ITEM_ID, ch1MediaId)
-                putLong(PlaybackService.EXTRA_SEEK_POSITION_MS, 2_800L)
+                putLong(PlaybackService.EXTRA_SEEK_POSITION_MS, 2_000L)
             }
             activeController.sendCustomCommand(
                 SessionCommand(PlaybackService.CUSTOM_COMMAND_PLAY_ITEM, Bundle.EMPTY),
@@ -609,7 +609,7 @@ class AudiobookPlaybackE2ETest {
             application.playlistRepository.addEpisodeToPlaylist(epId)
         }
 
-        waitUntilCondition(timeoutMs = 8_000L) {
+        waitUntilCondition(timeoutMs = 10_000L) {
             runOnMain {
                 activeController.isPlaying &&
                     activeController.currentMediaItem?.mediaId == nextEpMediaId &&
@@ -670,6 +670,12 @@ class AudiobookPlaybackE2ETest {
             }
         }
         assertPositionAdvances(activeController)
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
+            runCatching {
+                composeRule.onAllNodesWithContentDescription("Pause").onFirst().assertIsDisplayed()
+                true
+            }.getOrDefault(false)
+        }
     }
 
     @Test
@@ -720,6 +726,13 @@ class AudiobookPlaybackE2ETest {
             }
         }
         assertPositionAdvances(activeController)
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
+            runCatching {
+                composeRule.onNodeWithTag("mini_player_play_pause")
+                    .assertContentDescriptionEquals("Pause")
+                true
+            }.getOrDefault(false)
+        }
     }
 
     private fun seedAudiobookInPlaylist(staleActiveEpisodeId: Long?): Triple<Long, Long, Long> {
