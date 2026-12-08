@@ -74,7 +74,7 @@
 3. На экране настроек (`SettingsScreen.kt`) используется третий изолированный вариант карточки статуса.
 
 ### Первопричина (Root Cause)
-* В дизайн-системе [PaabUi.kt](file:///Users/cross/Desktop/VirtualBuddyShared/Vm-IX/my-projects/android-paab/app/src/main/java/com/paab/app/ui/components/PaabUi.kt) отсутствует централизованный компонент баннера статуса и ошибок.
+* В дизайн-системе [PaabUi.kt](file:///Users/cross/Desktop/VirtualBuddyShared/Vm-IX/my-projects/paab-for-android/app/src/main/java/com/paab/app/ui/components/PaabUi.kt) отсутствует централизованный компонент баннера статуса и ошибок.
 * Каждый экран создавал собственные `private fun StatusCard` на скорую руку.
 * При предыдущем редизайне баннер был обновлён только локально в `SubscriptionsScreen.kt`, а проектный аудит выполнен не был.
 

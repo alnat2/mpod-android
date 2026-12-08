@@ -1,6 +1,6 @@
 ---
 name: android-verification
-description: End-to-end Android verification workflow for android-paab in the VirtualBuddy VM environment. Covers connecting to the host Android Emulator over ADB_SERVER_SOCKET, running real Room in-memory and Media3 PlaybackService connectedDebugAndroidTest suites, Compose UI playback checks, and verifying changes before commit/push. Use whenever writing or running tests, verifying playback/database/UI fixes, or checking emulator availability.
+description: End-to-end Android verification workflow for paab-for-android in the VirtualBuddy VM environment. Covers connecting to the host Android Emulator over ADB_SERVER_SOCKET, running real Room in-memory and Media3 PlaybackService connectedDebugAndroidTest suites, Compose UI playback checks, and verifying changes before commit/push. Use whenever writing or running tests, verifying playback/database/UI fixes, or checking emulator availability.
 ---
 
 # paab Android Verification Skill
