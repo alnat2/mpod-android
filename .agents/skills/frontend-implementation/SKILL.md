@@ -12,11 +12,10 @@ Use this skill for paab Android UI code work that implements Figma-approved mobi
 Before implementing from Figma, read:
 
 - `.agents/AGENTS.md`
-- `docs/android-stage-1-audit.md`
 - `docs/android-user-scenarios.md`
 - `docs/android-delivery-plan.md`
-- `app/src/main/java/com/example/paab/ui/components/PaabUi.kt` for shared UI primitives and helpers
-- `app/src/main/java/com/example/paab/ui/theme/Theme.kt`, `Color.kt`, and `Type.kt` for styling tokens
+- `app/src/main/java/com/paab/app/ui/components/PaabUi.kt` for shared UI primitives and helpers
+- `app/src/main/java/com/paab/app/ui/theme/Theme.kt`, `Color.kt`, and `Type.kt` for styling tokens
 
 ## Hard Gates
 
@@ -48,11 +47,10 @@ Before implementing from Figma, read:
    - if any required Figma read fails or returns the wrong page/frame, stop and report the access problem instead of guessing
 3. Cross-check behavior against Android project docs:
    - `docs/android-user-scenarios.md` for user flows and interaction requirements
-   - `docs/android-stage-1-audit.md` for baseline decisions and accepted UI behavior
    - `docs/android-delivery-plan.md` for feature scope and scenario verification
 4. Inspect existing Compose structure and primitives:
-   - `app/src/main/java/com/example/paab/ui/components/PaabUi.kt`
-   - `app/src/main/java/com/example/paab/ui/components/`
+   - `app/src/main/java/com/paab/app/ui/components/PaabUi.kt`
+   - `app/src/main/java/com/paab/app/ui/components/`
    - existing paab Compose components before creating new ones
 5. Implement with Jetpack Compose, Material 3, and Hugeicons:
    - use `SquareIconButton`, `PaabButton`, `PaabBottomSheet`, and `figmaDropShadow`
@@ -73,7 +71,7 @@ Before implementing from Figma, read:
 ## Implementation Rules
 
 - Compose paab components on top of Jetpack Compose Material 3 primitives and `PaabUi.kt`; do not build an ad-hoc design system.
-- Keep reusable components in `app/src/main/java/com/example/paab/ui/components/` and screen-level composables in `app/src/main/java/com/example/paab/ui/screens/`.
+- Keep reusable components in `app/src/main/java/com/paab/app/ui/components/` and screen-level composables in `app/src/main/java/com/paab/app/ui/screens/`.
 - Use semantic `MaterialTheme.colorScheme` tokens (`primary`, `background`, `surface`, `surfaceVariant`, `onSurface`, `onSurfaceVariant`, `outline`, `tertiary`).
 - Do not use raw hardcoded hex colors for app UI unless defining tokens in `Color.kt` or for documented asset colors.
 - Audit parent-child padding hierarchy: ensure parent container `padding` does not get accidentally duplicated on child elements (prevent double-padding that steals content width).
@@ -91,7 +89,7 @@ Before implementing from Figma, read:
 - Language & Framework: Kotlin + Jetpack Compose + Material 3
 - Architecture: MVVM + Hilt + Media3 ExoPlayer + StateFlow
 - Icon library: Hugeicons (Android Vector Drawables in `app/src/main/res/drawable/ic_huge_*.xml`)
-- Typography: `InterFontFamily` (`app/src/main/java/com/example/paab/ui/theme/Type.kt`)
+- Typography: `InterFontFamily` (`app/src/main/java/com/paab/app/ui/theme/Type.kt`)
 - Main Figma file: `3CmMv8wYlyNz9qDDdOd2Ka`
 - Component nodes: `EpisodeItem` (`467-2600`), `PlayerMobile`, etc.
 

@@ -8,9 +8,15 @@ The owner chose the existing signing key for the current single-phone, non-Play-
 ./gradlew :app:assembleLocalRelease
 ```
 
-This produces the minified `app/build/outputs/apk/localRelease/app-localRelease.apk` with application ID `com.paab.app` and the same certificate as the previously installed local release. GitHub Actions uploads this explicitly named APK as `paab-local-legacy-signed-apk` and checks its certificate digest and package. It does not publish the APK to Google Play.
+This produces the minified `app/build/outputs/apk/localRelease/app-localRelease.apk` with application ID `com.paab.app`. GitHub Actions uploads this explicitly named APK as `paab-local-legacy-signed-apk` and checks its certificate digest and package. It does not publish the APK to Google Play.
 
-For an update on the existing phone, verify that the installed app and new APK both have package ID `com.paab.app`, that their signing certificates match, and that the new `versionCode` is higher. Install the APK **over** the existing app; do not uninstall it or clear its data. Android then retains the app's local data. The current local APK is `1.0.19 (20)`; direct inspection of the archived `1.0.18 (19)` handoff APK confirmed the same package and certificate. The actual installed version on the phone has not been checked, and the new APK has not been installed there as part of this signing change.
+**The application identity changed with the mpod → paab rename.** The app previously installed on the owner's phone uses package `com.prod.mpod` (`1.0.51 (52)`), while the current build uses `com.paab.app` (`2.0.0 (2)`). Android treats these as two different applications:
+
+- installing the new APK does **not** update the old one; it appears as a second app;
+- the old app's local data (Room database `mpoddy.db`, DataStore settings) is **not** migrated, so the new package starts empty;
+- the signing certificate is unchanged (checked-in debug keystore), but it cannot bridge the package change.
+
+Export or capture anything still needed from the old `com.prod.mpod` installation, then uninstall it deliberately. Do not delete the old app expecting the data to carry over, and do not expect the new `versionCode = 2` to be comparable with the previous `52`: the counter restarts with the new package identity.
 
 The current key is in `app/debug.keystore` and has been available through Git history. It is adequate for the owner's controlled local update process, but it is not a private production key. Anyone with the key could sign an APK with the same app identity; that APK would still need to reach the phone and be installed.
 
