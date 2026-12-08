@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-BASELINE_CLASSES="com.example.mpod.data.local.dao.AudiobookDaoIntegrationTest,com.example.mpod.playback.AudiobookPlaybackE2ETest,com.example.mpod.playback.PlaybackServiceNotificationTest,com.example.mpod.ui.screens.audiobooks.AudiobooksLayoutTest,com.example.mpod.ui.screens.home.HomeScreenTest,com.example.mpod.ui.components.MiniPlayerTest"
+BASELINE_CLASSES="com.paab.app.data.local.dao.AudiobookDaoIntegrationTest,com.paab.app.playback.AudiobookPlaybackE2ETest,com.paab.app.playback.PlaybackServiceNotificationTest,com.paab.app.ui.screens.audiobooks.AudiobooksLayoutTest,com.paab.app.ui.screens.home.HomeScreenTest,com.paab.app.ui.components.MiniPlayerTest"
 
 MODE="full"
 TARGET_CLASS=""
@@ -64,10 +64,10 @@ adb "${ADB_ARGS[@]}" install -r -t app/build/outputs/apk/androidTest/debug/app-d
 
 RUNNER_COMPONENT="$(
   adb "${ADB_ARGS[@]}" shell pm list instrumentation 2>/dev/null |
-    python3 "$REPO_ROOT/scripts/verification_gate.py" --resolve-runner "com.prod.mpod.test"
+    python3 "$REPO_ROOT/scripts/verification_gate.py" --resolve-runner "com.paab.app.test"
 )"
 if [[ -z "$RUNNER_COMPONENT" ]]; then
-  echo "ERROR: Unable to resolve mpod AndroidJUnitRunner for com.prod.mpod.test via pm list instrumentation." >&2
+  echo "ERROR: Unable to resolve paab AndroidJUnitRunner for com.paab.app.test via pm list instrumentation." >&2
   exit 1
 fi
 

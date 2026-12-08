@@ -22,7 +22,7 @@ object PreferencesModule {
     fun provideSettingsDataStore(
         @ApplicationContext context: Context
     ): DataStore<Preferences> = PreferenceDataStoreFactory.create {
-        context.preferencesDataStoreFile("mpoddy_settings")
+        context.preferencesDataStoreFile("paab_settings")
     }
 
     @Provides

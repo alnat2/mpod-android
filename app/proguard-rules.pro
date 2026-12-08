@@ -6,7 +6,7 @@
 
 # Room Database & DAOs
 -keep class * extends androidx.room.RoomDatabase { *; }
--keep class com.example.mpod.data.local.** { *; }
+-keep class com.paab.app.data.local.** { *; }
 -keep @androidx.room.Entity class * { *; }
 -keep @androidx.room.Dao interface * { *; }
 -keep class androidx.room.paging.** { *; }
@@ -14,8 +14,8 @@
 
 # Hilt & Dagger
 -keep class * extends dagger.hilt.android.internal.managers.** { *; }
--keep class com.example.mpod.MpodApplication_HiltComponents** { *; }
--keep class com.example.mpod.DaggerMpodApplication_HiltComponents** { *; }
+-keep class com.paab.app.PaabApplication_HiltComponents** { *; }
+-keep class com.paab.app.DaggerPaabApplication_HiltComponents** { *; }
 -dontwarn dagger.hilt.**
 
 # Media3 & ExoPlayer

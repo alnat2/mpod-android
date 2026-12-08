@@ -1,11 +1,11 @@
 ---
 name: frontend-implementation
-description: Implement mpod Android UI components and screens in Jetpack Compose from Ready for Development Figma sections using Material 3, Hugeicons vector drawables, project docs, and strict design-to-code verification. Use when creating or updating mpod Android UI code from Figma, implementing Compose components, composing screens, or translating approved mobile Figma layouts into Jetpack Compose.
+description: Implement paab Android UI components and screens in Jetpack Compose from Ready for Development Figma sections using Material 3, Hugeicons vector drawables, project docs, and strict design-to-code verification. Use when creating or updating paab Android UI code from Figma, implementing Compose components, composing screens, or translating approved mobile Figma layouts into Jetpack Compose.
 ---
 
-# mpod Android Frontend Implementation
+# paab Android Frontend Implementation
 
-Use this skill for mpod Android UI code work that implements Figma-approved mobile components or screens.
+Use this skill for paab Android UI code work that implements Figma-approved mobile components or screens.
 
 ## Read First
 
@@ -15,8 +15,8 @@ Before implementing from Figma, read:
 - `docs/android-stage-1-audit.md`
 - `docs/android-user-scenarios.md`
 - `docs/android-delivery-plan.md`
-- `app/src/main/java/com/example/mpod/ui/components/MpodUi.kt` for shared UI primitives and helpers
-- `app/src/main/java/com/example/mpod/ui/theme/Theme.kt`, `Color.kt`, and `Type.kt` for styling tokens
+- `app/src/main/java/com/example/paab/ui/components/PaabUi.kt` for shared UI primitives and helpers
+- `app/src/main/java/com/example/paab/ui/theme/Theme.kt`, `Color.kt`, and `Type.kt` for styling tokens
 
 ## Hard Gates
 
@@ -30,8 +30,8 @@ Before implementing from Figma, read:
 - If you have a design or implementation idea but the source is unavailable or ambiguous, stop and ask first: `I want to do X and Y. What do you say?`
 - Never continue from memory, prior screenshots, or inferred design intent unless the user explicitly approves that fallback for the current task.
 - Stay in the Android UI / Compose domain. If a visible symptom is caused by backend API behavior, service lifecycle, ExoPlayer media session, or database/room state, do not patch backend/core code blindly from this skill. State the suspected issue in chat.
-- When installing or deploying to a device, follow `.agents/AGENTS.md`: default to the production/release variant (`com.prod.mpod`), using debug/test (`com.prod.mpod.test`) only when explicitly requested.
-- **Zero Local Status Duplication**: Never create private `StatusCard` or screen-local status/error banners. All status, loading, and error displays must use the canonical `MpodStatusBanner` from `com.example.mpod.ui.components.MpodUi` (conforming to Figma section `1669:19872`).
+- When installing or deploying to a device, follow `.agents/AGENTS.md`: default to the production/release variant (`com.paab.app`), using debug/test (`com.paab.app.test`) only when explicitly requested.
+- **Zero Local Status Duplication**: Never create private `StatusCard` or screen-local status/error banners. All status, loading, and error displays must use the canonical `PaabStatusBanner` from `com.paab.app.ui.components.PaabUi` (conforming to Figma section `1669:19872`).
 - **Real-world Input Matrix**: When dealing with external inputs, URLs, or sharing, never verify solely on synthetic happy-path inputs (e.g. ideal local mp3). Verify across the real-world matrix (direct streams, Apple Podcasts URLs with and without episode IDs, OpenGraph audio pages, invalid links).
 - **Cross-screen Refactor Sweep**: When redesigning or updating a visual pattern or component, run a project-wide search (`grep_search`) and refactor all screens simultaneously to prevent legacy fragmentation.
 
@@ -41,7 +41,7 @@ Before implementing from Figma, read:
 2. Inspect the referenced Figma layout before writing code:
    - inspect the exact component/frame node (dimensions, padding in dp, font sizes and line heights in sp, corner radii, shadows)
    - inspect variants and state nodes individually
-   - if a change touches a shared primitive such as `EpisodeRow`, `PlayerView`, `MpodUi`, `ShowNotesMobile`, or `AddPodcastModal`, inspect both the screen frame and the master component node before editing
+   - if a change touches a shared primitive such as `EpisodeRow`, `PlayerView`, `PaabUi`, `ShowNotesMobile`, or `AddPodcastModal`, inspect both the screen frame and the master component node before editing
    - do not push screen-specific measurements into shared primitives unless the shared component node itself confirms that change
    - when the change involves icons, inspect the exact icon node name used in the Figma component; verify exact Hugeicons vector drawable in `app/src/main/res/drawable/`
    - when the change involves semantic colors or borders, verify `MaterialTheme.colorScheme` tokens and do not hardcode arbitrary hex values
@@ -51,17 +51,17 @@ Before implementing from Figma, read:
    - `docs/android-stage-1-audit.md` for baseline decisions and accepted UI behavior
    - `docs/android-delivery-plan.md` for feature scope and scenario verification
 4. Inspect existing Compose structure and primitives:
-   - `app/src/main/java/com/example/mpod/ui/components/MpodUi.kt`
-   - `app/src/main/java/com/example/mpod/ui/components/`
-   - existing mpod Compose components before creating new ones
+   - `app/src/main/java/com/example/paab/ui/components/PaabUi.kt`
+   - `app/src/main/java/com/example/paab/ui/components/`
+   - existing paab Compose components before creating new ones
 5. Implement with Jetpack Compose, Material 3, and Hugeicons:
-   - use `SquareIconButton`, `MpodButton`, `MpodBottomSheet`, and `figmaDropShadow`
+   - use `SquareIconButton`, `PaabButton`, `PaabBottomSheet`, and `figmaDropShadow`
    - use Hugeicons vector drawables (`R.drawable.ic_huge_*`) with 24x24 viewport and consistent stroke
    - maintain proper accessibility semantics (`contentDescription`, `role = Role.Button`, `testTag`)
 6. Verify:
    - run `./gradlew testDebugUnitTest` to ensure unit and UI logic tests pass
    - run `./gradlew compileDebugKotlin` / `./gradlew assembleDebug` to ensure compilation
-   - update or check Compose Previews in `MpodComponentPreviews.kt`
+   - update or check Compose Previews in `PaabComponentPreviews.kt`
    - for component-level Figma work, do not stop at "looks close"; explicitly verify:
      - visible control/button count and container size (e.g. 44.dp container, 10.dp radius, 1.dp border)
      - inner icon rendering and identity match (e.g. exact 24.dp icon rendering)
@@ -72,8 +72,8 @@ Before implementing from Figma, read:
 
 ## Implementation Rules
 
-- Compose mpod components on top of Jetpack Compose Material 3 primitives and `MpodUi.kt`; do not build an ad-hoc design system.
-- Keep reusable components in `app/src/main/java/com/example/mpod/ui/components/` and screen-level composables in `app/src/main/java/com/example/mpod/ui/screens/`.
+- Compose paab components on top of Jetpack Compose Material 3 primitives and `PaabUi.kt`; do not build an ad-hoc design system.
+- Keep reusable components in `app/src/main/java/com/example/paab/ui/components/` and screen-level composables in `app/src/main/java/com/example/paab/ui/screens/`.
 - Use semantic `MaterialTheme.colorScheme` tokens (`primary`, `background`, `surface`, `surfaceVariant`, `onSurface`, `onSurfaceVariant`, `outline`, `tertiary`).
 - Do not use raw hardcoded hex colors for app UI unless defining tokens in `Color.kt` or for documented asset colors.
 - Audit parent-child padding hierarchy: ensure parent container `padding` does not get accidentally duplicated on child elements (prevent double-padding that steals content width).
@@ -91,7 +91,7 @@ Before implementing from Figma, read:
 - Language & Framework: Kotlin + Jetpack Compose + Material 3
 - Architecture: MVVM + Hilt + Media3 ExoPlayer + StateFlow
 - Icon library: Hugeicons (Android Vector Drawables in `app/src/main/res/drawable/ic_huge_*.xml`)
-- Typography: `InterFontFamily` (`app/src/main/java/com/example/mpod/ui/theme/Type.kt`)
+- Typography: `InterFontFamily` (`app/src/main/java/com/example/paab/ui/theme/Type.kt`)
 - Main Figma file: `3CmMv8wYlyNz9qDDdOd2Ka`
 - Component nodes: `EpisodeItem` (`467-2600`), `PlayerMobile`, etc.
 
@@ -104,9 +104,9 @@ Use normalized Compose component names:
 - `ShowNotesMobile`
 - `AddPodcastModal`
 - `SquareIconButton`
-- `MpodButton`
-- `MpodBottomSheet`
-- `TopBar` / `MpodTopBar`
+- `PaabButton`
+- `PaabBottomSheet`
+- `TopBar` / `PaabTopBar`
 - `BottomNavBar`
 
 ## Ask Before Coding When
@@ -130,7 +130,7 @@ Before finishing a component or screen:
 - Container sizes, radii, borders, and inner icon dimensions are strictly verified (e.g. 44dp button, 24dp icon, 10dp corner radius).
 - Text fit was checked explicitly, including line count, lineHeight, and truncation/wrapping behavior.
 - Touch target sizing and accessibility semantics (`contentDescription`, `role`, `testTag`) are present.
-- Feature integrity rules verified: zero screen-local status banners remain (`MpodStatusBanner` used exclusively), real-world input matrix verified where external links/media are touched, and cross-screen refactor sweep completed.
-- Compose previews in `MpodComponentPreviews.kt` are updated and clean.
+- Feature integrity rules verified: zero screen-local status banners remain (`PaabStatusBanner` used exclusively), real-world input matrix verified where external links/media are touched, and cross-screen refactor sweep completed.
+- Compose previews in `PaabComponentPreviews.kt` are updated and clean.
 - `./gradlew testDebugUnitTest` passes.
 - `./gradlew compileDebugKotlin` / `./gradlew assembleDebug` passes.

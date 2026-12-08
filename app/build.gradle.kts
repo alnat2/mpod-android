@@ -11,10 +11,10 @@ plugins {
 fun env(name: String): String? = System.getenv(name)?.takeIf { it.isNotBlank() }
 
 val releaseSigningKeys = listOf(
-    "MPOD_RELEASE_STORE_FILE",
-    "MPOD_RELEASE_STORE_PASSWORD",
-    "MPOD_RELEASE_KEY_ALIAS",
-    "MPOD_RELEASE_KEY_PASSWORD",
+    "PAAB_RELEASE_STORE_FILE",
+    "PAAB_RELEASE_STORE_PASSWORD",
+    "PAAB_RELEASE_KEY_ALIAS",
+    "PAAB_RELEASE_KEY_PASSWORD",
 )
 val releaseSigning = releaseSigningKeys.associateWith(::env)
 
@@ -38,18 +38,18 @@ android {
         applicationId = "com.prod.mpod"
         minSdk = 26
         targetSdk = 35
-        versionCode = 52
-        versionName = "1.0.51"
+        versionCode = 2
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
         create("release") {
-            storeFile = releaseSigning["MPOD_RELEASE_STORE_FILE"]?.let(::file)
-            storePassword = releaseSigning["MPOD_RELEASE_STORE_PASSWORD"]
-            keyAlias = releaseSigning["MPOD_RELEASE_KEY_ALIAS"]
-            keyPassword = releaseSigning["MPOD_RELEASE_KEY_PASSWORD"]
+            storeFile = releaseSigning["PAAB_RELEASE_STORE_FILE"]?.let(::file)
+            storePassword = releaseSigning["PAAB_RELEASE_STORE_PASSWORD"]
+            keyAlias = releaseSigning["PAAB_RELEASE_KEY_ALIAS"]
+            keyPassword = releaseSigning["PAAB_RELEASE_KEY_PASSWORD"]
         }
         create("localRelease") {
             storeFile = file("debug.keystore")
@@ -109,17 +109,17 @@ val validateReleaseSigning = tasks.register("validateReleaseSigning") {
             "Release signing is incomplete. Set ${missing.joinToString()} outside Git, " +
                 "or build assembleLocalRelease for the explicitly named local APK."
         }
-        val keystore = file(releaseSigning.getValue("MPOD_RELEASE_STORE_FILE")!!)
-        check(keystore.isFile) { "MPOD_RELEASE_STORE_FILE must point to an existing keystore file." }
+        val keystore = file(releaseSigning.getValue("PAAB_RELEASE_STORE_FILE")!!)
+        check(keystore.isFile) { "PAAB_RELEASE_STORE_FILE must point to an existing keystore file." }
         check(keystore.canonicalFile != file("debug.keystore").canonicalFile) {
             "The checked-in debug.keystore cannot sign a distributable release."
         }
         val store = KeyStore.getInstance(
             keystore,
-            releaseSigning.getValue("MPOD_RELEASE_STORE_PASSWORD")!!.toCharArray(),
+            releaseSigning.getValue("PAAB_RELEASE_STORE_PASSWORD")!!.toCharArray(),
         )
-        val certificate = store.getCertificate(releaseSigning.getValue("MPOD_RELEASE_KEY_ALIAS")!!)
-            ?: error("MPOD_RELEASE_KEY_ALIAS was not found in the release keystore.")
+        val certificate = store.getCertificate(releaseSigning.getValue("PAAB_RELEASE_KEY_ALIAS")!!)
+            ?: error("PAAB_RELEASE_KEY_ALIAS was not found in the release keystore.")
         val debugCertificate = KeyStore.getInstance(file("debug.keystore"), "android".toCharArray())
             .getCertificate("androiddebugkey")
             ?: error("The checked-in debug.keystore has no androiddebugkey certificate.")

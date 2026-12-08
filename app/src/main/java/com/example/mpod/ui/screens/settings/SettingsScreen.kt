@@ -110,7 +110,7 @@ fun SettingsRoute(
         onSelectProxyServer = viewModel::selectProxyServer,
         onDismissProxyNotification = viewModel::dismissTopProxyNotification,
         onMiniPlayerToggle = viewModel::setMiniPlayerEnabled,
-        onExportOpml = { opmlExportLauncher.launch("mpoddy-subscriptions.opml") }
+        onExportOpml = { opmlExportLauncher.launch("paab-subscriptions.opml") }
     )
 }
 

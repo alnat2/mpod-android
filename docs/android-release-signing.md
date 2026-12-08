@@ -8,9 +8,9 @@ The owner chose the existing signing key for the current single-phone, non-Play-
 ./gradlew :app:assembleLocalRelease
 ```
 
-This produces the minified `app/build/outputs/apk/localRelease/app-localRelease.apk` with application ID `com.prod.mpod` and the same certificate as the previously installed local release. GitHub Actions uploads this explicitly named APK as `mpod-local-legacy-signed-apk` and checks its certificate digest and package. It does not publish the APK to Google Play.
+This produces the minified `app/build/outputs/apk/localRelease/app-localRelease.apk` with application ID `com.paab.app` and the same certificate as the previously installed local release. GitHub Actions uploads this explicitly named APK as `paab-local-legacy-signed-apk` and checks its certificate digest and package. It does not publish the APK to Google Play.
 
-For an update on the existing phone, verify that the installed app and new APK both have package ID `com.prod.mpod`, that their signing certificates match, and that the new `versionCode` is higher. Install the APK **over** the existing app; do not uninstall it or clear its data. Android then retains the app's local data. The current local APK is `1.0.19 (20)`; direct inspection of the archived `1.0.18 (19)` handoff APK confirmed the same package and certificate. The actual installed version on the phone has not been checked, and the new APK has not been installed there as part of this signing change.
+For an update on the existing phone, verify that the installed app and new APK both have package ID `com.paab.app`, that their signing certificates match, and that the new `versionCode` is higher. Install the APK **over** the existing app; do not uninstall it or clear its data. Android then retains the app's local data. The current local APK is `1.0.19 (20)`; direct inspection of the archived `1.0.18 (19)` handoff APK confirmed the same package and certificate. The actual installed version on the phone has not been checked, and the new APK has not been installed there as part of this signing change.
 
 The current key is in `app/debug.keystore` and has been available through Git history. It is adequate for the owner's controlled local update process, but it is not a private production key. Anyone with the key could sign an APK with the same app identity; that APK would still need to reach the phone and be installed.
 
@@ -20,10 +20,10 @@ The separate `release` variant remains guarded for a future private signing key.
 
 | Variable | Value |
 |---|---|
-| `MPOD_RELEASE_STORE_FILE` | Absolute path to the private keystore |
-| `MPOD_RELEASE_STORE_PASSWORD` | Keystore password |
-| `MPOD_RELEASE_KEY_ALIAS` | Signing key alias |
-| `MPOD_RELEASE_KEY_PASSWORD` | Signing key password |
+| `PAAB_RELEASE_STORE_FILE` | Absolute path to the private keystore |
+| `PAAB_RELEASE_STORE_PASSWORD` | Keystore password |
+| `PAAB_RELEASE_KEY_ALIAS` | Signing key alias |
+| `PAAB_RELEASE_KEY_PASSWORD` | Signing key password |
 
 Set these in the local environment or a protected CI secret store. Do not commit the keystore, passwords, or an environment file containing them. Do not pass passwords on a command line or enable Gradle debug logging for a signing build.
 
@@ -37,4 +37,4 @@ Before using a privately signed APK to update an existing installation, verify t
 
 ## If distribution through Google Play is planned
 
-Revisit signing before the first Play release. Choose how the app signing key will be protected and whether Play App Signing or a signing-key rotation is needed for continuity with the existing `com.prod.mpod` installation. The checked-in local key must not be treated as a private production key. Test the chosen update path and data retention before delivering a replacement APK. The current local signing decision does not settle the Play Store signing plan.
+Revisit signing before the first Play release. Choose how the app signing key will be protected and whether Play App Signing or a signing-key rotation is needed for continuity with the existing `com.paab.app` installation. The checked-in local key must not be treated as a private production key. Test the chosen update path and data retention before delivering a replacement APK. The current local signing decision does not settle the Play Store signing plan.

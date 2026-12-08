@@ -32,7 +32,7 @@ object DatabaseModule {
         return Room.databaseBuilder(
             context,
             MpodDatabase::class.java,
-            "mpoddy.db"
+            "paab.db"
         )
         .addMigrations(
             MpodDatabaseMigrations.MIGRATION_1_2,

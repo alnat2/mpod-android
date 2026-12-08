@@ -139,11 +139,11 @@ class SettingsScreenTest {
         composeRule.setContent {
             MpodTheme {
                 SettingsScreen(
-                    state = SettingsUiState(appBuild = "mpoddy v1.0.17")
+                    state = SettingsUiState(appBuild = "Paab v1.0.17")
                 )
             }
         }
 
-        composeRule.onNodeWithText("Current app build: mpoddy v1.0.17").assertIsDisplayed()
+        composeRule.onNodeWithText("Current app build: Paab v1.0.17").assertIsDisplayed()
     }
 }

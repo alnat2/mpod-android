@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Mpod"
+rootProject.name = "Paab"
 include(":app")
  

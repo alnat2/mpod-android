@@ -78,7 +78,7 @@ class MpodDatabaseMigrationTest {
             title = "Shared audio",
             status = ShareImportStatus.COPYING,
             sourceUri = "content://test/audio/1",
-            copyPath = "/data/user/0/com.prod.mpod/files/share-imports/migration-share-token.audio",
+            copyPath = "/data/user/0/com.paab.app/files/share-imports/migration-share-token.audio",
             attempts = 1,
             batchId = "migration-batch",
             fingerprint = "migration-fingerprint",

@@ -66,7 +66,7 @@ def feed_xml(base, name, revision, audio_size):
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:p="http://www.itunes.com/dtds/podcast-1.0.dtd"
  xmlns:c="http://purl.org/rss/1.0/modules/content/" xmlns:d="http://purl.org/dc/elements/1.1/"
- xmlns:x="urn:mpoddy:qa:unknown"><channel>
+ xmlns:x="urn:paab:qa:unknown"><channel>
 <x:title>POISON podcast</x:title><title>QA {name}</title>
 <x:author>POISON author</x:author><x:creator>POISON creator</x:creator>{author}
 <x:summary>POISON channel</x:summary><p:summary>QA channel summary</p:summary>

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Ensures pushes touching app/src, app/build.gradle.kts, gradle/libs.versions.toml, or
-# app/proguard-rules.pro have a fresh .git/.mpod_e2e_verified stamp generated via
+# app/proguard-rules.pro have a fresh .git/.paab_e2e_verified stamp generated via
 # ./scripts/run-emulator-tests.sh --baseline. Emergency bypass: git push --no-verify
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 exec python3 "$REPO_ROOT/scripts/verification_gate.py" --check-pre-push "$@"

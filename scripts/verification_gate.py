@@ -14,7 +14,7 @@ from pathlib import Path
 
 GATE_MAX_AGE_SECONDS = 24 * 60 * 60
 ZERO_SHA = "0" * 40
-DEFAULT_TEST_TARGET_APP_ID = "com.prod.mpod.test"
+DEFAULT_TEST_TARGET_APP_ID = "com.paab.app.test"
 INSTRUMENTATION_LINE_RE = re.compile(r"^instrumentation:([^\s(]+)\s+\(target=([^)\s]+)\)\s*$")
 VALID_SCOPES = {"full", "baseline"}
 TRACKED_PATHS = (
@@ -58,7 +58,7 @@ def stamp_path(repo_root: Path) -> Path | None:
     git_dir = Path(res.stdout.strip())
     if not git_dir.is_absolute():
         git_dir = repo_root / git_dir
-    return git_dir / ".mpod_e2e_verified"
+    return git_dir / ".paab_e2e_verified"
 
 
 def _hash_tracked_entries(entries: list[tuple[str, bytes]]) -> str:

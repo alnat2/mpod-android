@@ -58,7 +58,7 @@ class SettingsViewModel @Inject constructor(
                     themeMode = prefs.themeMode,
                     isMiniPlayerEnabled = prefs.isMiniPlayerEnabled,
                     lastRefreshHeaderText = SettingsRefreshTimeFormatter.format(prefs.lastRefreshTimeFormatted),
-                    appBuild = "mpoddy v${BuildConfig.VERSION_NAME}"
+                    appBuild = "Paab v${BuildConfig.VERSION_NAME}"
                 )
                 autoRefreshScheduler.schedule(prefs)
             }
@@ -492,7 +492,7 @@ data class SettingsUiState(
     val isExportingOpml: Boolean = false,
     val exportMessage: String? = null,
     val errorMessage: String? = null,
-    val appBuild: String = "mpoddy v${BuildConfig.VERSION_NAME}",
+    val appBuild: String = "Paab v${BuildConfig.VERSION_NAME}",
     val isProxyChecking: Boolean = false,
     val activeProxyError: String? = null,
     val topProxyNotification: ProxyErrorNotification? = null

@@ -136,13 +136,13 @@ sealed class PlaybackTrack {
     }
 
     companion object {
-        const val EXTRA_DURATION_SECONDS = "com.prod.mpod.duration_seconds"
-        const val EXTRA_IS_AUDIOBOOK = "com.prod.mpod.is_audiobook"
-        const val EXTRA_EPISODE_ID = "com.prod.mpod.episode_id"
-        const val EXTRA_AUDIOBOOK_ID = "com.prod.mpod.audiobook_id"
-        const val EXTRA_TRACK_ID = "com.prod.mpod.track_id"
-        const val EXTRA_CHAPTER_INDEX = "com.prod.mpod.chapter_index"
-        const val EXTRA_TOTAL_CHAPTERS = "com.prod.mpod.total_chapters"
+        const val EXTRA_DURATION_SECONDS = "com.paab.app.duration_seconds"
+        const val EXTRA_IS_AUDIOBOOK = "com.paab.app.is_audiobook"
+        const val EXTRA_EPISODE_ID = "com.paab.app.episode_id"
+        const val EXTRA_AUDIOBOOK_ID = "com.paab.app.audiobook_id"
+        const val EXTRA_TRACK_ID = "com.paab.app.track_id"
+        const val EXTRA_CHAPTER_INDEX = "com.paab.app.chapter_index"
+        const val EXTRA_TOTAL_CHAPTERS = "com.paab.app.total_chapters"
     }
 }
 

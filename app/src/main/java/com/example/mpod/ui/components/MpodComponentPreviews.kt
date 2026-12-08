@@ -19,7 +19,7 @@ import com.example.mpod.ui.navigation.Screen
 import com.example.mpod.ui.theme.MpodTheme
 
 @Preview(
-    name = "mpoddy catalog scroll / 360",
+    name = "paab catalog scroll / 360",
     widthDp = 360,
     heightDp = 800,
     showBackground = true

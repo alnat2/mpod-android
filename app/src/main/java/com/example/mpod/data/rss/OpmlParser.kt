@@ -70,7 +70,7 @@ object OpmlParser {
         sb.appendLine("""<?xml version="1.0" encoding="UTF-8"?>""")
         sb.appendLine("""<opml version="2.0">""")
         sb.appendLine("""  <head>""")
-        sb.appendLine("""    <title>mpoddy Subscriptions</title>""")
+        sb.appendLine("""    <title>Paab Subscriptions</title>""")
         sb.appendLine("""    <dateCreated>$now</dateCreated>""")
         sb.appendLine("""  </head>""")
         sb.appendLine("""  <body>""")

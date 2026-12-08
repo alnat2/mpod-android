@@ -319,7 +319,7 @@ class PodcastRepositoryRefreshAllTest {
 
         override fun getSubscriptionRowsFlow(): Flow<List<com.example.mpod.data.local.model.SubscriptionRow>> = error("Repository does not observe subscriptions")
         override fun getAllPodcastsFlow(): Flow<List<PodcastEntity>> = emptyFlow()
-        override fun getAllPodcasts(): List<PodcastEntity> = synchronized(lock) { snapshot().filterNot { it.feedUrl.startsWith("mpod://") } }
+        override fun getAllPodcasts(): List<PodcastEntity> = synchronized(lock) { snapshot().filterNot { it.feedUrl.startsWith("paab://") } }
         override fun getPodcastById(id: Long): PodcastEntity? = synchronized(lock) { podcasts.find { it.id == id } }
         override fun getPodcastByFeedUrl(feedUrl: String): PodcastEntity? = synchronized(lock) { podcasts.find { it.feedUrl == feedUrl } }
 

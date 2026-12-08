@@ -200,21 +200,21 @@ class VerificationGateTest(unittest.TestCase):
 
     def test_resolve_instrumentation_runner_selects_target_package_only(self) -> None:
         pm_with_legacy_and_current = "\n".join([
-            "instrumentation:com.example.mpod.test/androidx.test.runner.AndroidJUnitRunner (target=com.example.mpod)",
-            "instrumentation:com.prod.mpod.test.test/androidx.test.runner.AndroidJUnitRunner (target=com.prod.mpod.test)",
+            "instrumentation:com.prod.mpod.test/androidx.test.runner.AndroidJUnitRunner (target=com.prod.mpod)",
+            "instrumentation:com.paab.app.test.test/androidx.test.runner.AndroidJUnitRunner (target=com.paab.app.test)",
         ])
         self.assertEqual(
             resolve_instrumentation_runner(pm_with_legacy_and_current),
-            "com.prod.mpod.test.test/androidx.test.runner.AndroidJUnitRunner",
+            "com.paab.app.test.test/androidx.test.runner.AndroidJUnitRunner",
         )
 
-        legacy_only = "instrumentation:com.example.mpod.test/androidx.test.runner.AndroidJUnitRunner (target=com.example.mpod)"
+        legacy_only = "instrumentation:com.prod.mpod.test/androidx.test.runner.AndroidJUnitRunner (target=com.prod.mpod)"
         with self.assertRaises(ValueError):
             resolve_instrumentation_runner(legacy_only)
 
         duplicate_target = "\n".join([
-            "instrumentation:com.prod.mpod.test.test/androidx.test.runner.AndroidJUnitRunner (target=com.prod.mpod.test)",
-            "instrumentation:com.prod.mpod.test.alt/androidx.test.runner.AndroidJUnitRunner (target=com.prod.mpod.test)",
+            "instrumentation:com.paab.app.test.test/androidx.test.runner.AndroidJUnitRunner (target=com.paab.app.test)",
+            "instrumentation:com.paab.app.test.alt/androidx.test.runner.AndroidJUnitRunner (target=com.paab.app.test)",
         ])
         with self.assertRaises(ValueError):
             resolve_instrumentation_runner(duplicate_target)
@@ -255,8 +255,8 @@ class VerificationGateTest(unittest.TestCase):
                 "  shell)\n"
                 "    shift\n"
                 "    if [[ \"$1\" == \"pm\" && \"$2\" == \"list\" ]]; then\n"
-                "      echo 'instrumentation:com.example.mpod.test/androidx.test.runner.AndroidJUnitRunner (target=com.example.mpod)'\n"
-                "      echo 'instrumentation:com.prod.mpod.test.test/androidx.test.runner.AndroidJUnitRunner (target=com.prod.mpod.test)'\n"
+                "      echo 'instrumentation:com.prod.mpod.test/androidx.test.runner.AndroidJUnitRunner (target=com.prod.mpod)'\n"
+                "      echo 'instrumentation:com.paab.app.test.test/androidx.test.runner.AndroidJUnitRunner (target=com.paab.app.test)'\n"
                 "    elif [[ \"$1\" == \"am\" && \"$2\" == \"instrument\" ]]; then\n"
                 f"      echo \"$*\" >> {json.dumps(str(instrument_log))}\n"
                 f"      if [[ -f {json.dumps(str(mutate_marker))} ]]; then\n"
@@ -273,7 +273,7 @@ class VerificationGateTest(unittest.TestCase):
             env = os.environ.copy()
             env["PATH"] = f"{bin_dir}:{env['PATH']}"
 
-            # 1) Clean run picks com.prod.mpod.test.test runner (not legacy com.example.mpod) and writes stamp
+            # 1) Clean run picks com.paab.app.test.test runner (not legacy com.prod.mpod) and writes stamp
             ok_run = subprocess.run(
                 ["bash", "scripts/run-emulator-tests.sh", "--baseline"],
                 cwd=repo,
@@ -283,7 +283,7 @@ class VerificationGateTest(unittest.TestCase):
                 stderr=subprocess.PIPE,
             )
             self.assertEqual(ok_run.returncode, 0, ok_run.stderr)
-            self.assertIn("com.prod.mpod.test.test/androidx.test.runner.AndroidJUnitRunner", instrument_log.read_text())
+            self.assertIn("com.paab.app.test.test/androidx.test.runner.AndroidJUnitRunner", instrument_log.read_text())
             self.assertTrue(is_stamp_valid(repo))
 
             # 2) Editing tracked file during am instrument MUST fail and MUST NOT overwrite/write valid stamp

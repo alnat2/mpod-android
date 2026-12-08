@@ -1,9 +1,9 @@
 ---
 name: android-verification
-description: End-to-end Android verification workflow for android-mpod in the VirtualBuddy VM environment. Covers connecting to the host Android Emulator over ADB_SERVER_SOCKET, running real Room in-memory and Media3 PlaybackService connectedDebugAndroidTest suites, Compose UI playback checks, and verifying changes before commit/push. Use whenever writing or running tests, verifying playback/database/UI fixes, or checking emulator availability.
+description: End-to-end Android verification workflow for android-paab in the VirtualBuddy VM environment. Covers connecting to the host Android Emulator over ADB_SERVER_SOCKET, running real Room in-memory and Media3 PlaybackService connectedDebugAndroidTest suites, Compose UI playback checks, and verifying changes before commit/push. Use whenever writing or running tests, verifying playback/database/UI fixes, or checking emulator availability.
 ---
 
-# mpod Android Verification Skill
+# paab Android Verification Skill
 
 Follow this runbook whenever verifying code changes in `playback/`, `data/`, `ui/`, `share/`, or `app/build.gradle.kts`.
 Compiles-only or mocked-JVM-only checks are **not** sufficient acceptance evidence for runtime behavior.
@@ -79,15 +79,15 @@ git config core.hooksPath .githooks
 ./scripts/run-emulator-tests.sh
 ```
 
-> **Destructive test warning:** Instrumentation tests such as `AudiobookPlaybackE2ETest` call `database.clearAllTables()` and clear settings on `com.prod.mpod.test` in `@Before` and `@After`. Run only against an emulator or dedicated test device where debug/test app data may be wiped.
+> **Destructive test warning:** Instrumentation tests such as `AudiobookPlaybackE2ETest` call `database.clearAllTables()` and clear settings on `com.paab.app.test` in `@Before` and `@After`. Run only against an emulator or dedicated test device where debug/test app data may be wiped.
 
 ### Targeted Android Instrumentation Test (while iterating on a specific fix)
 ```bash
-./scripts/run-emulator-tests.sh com.example.mpod.playback.AudiobookPlaybackE2ETest
+./scripts/run-emulator-tests.sh com.paab.app.playback.AudiobookPlaybackE2ETest
 ```
 
 ### Production Release Build Smoke
-- Note: `assembleRelease` requires private signing env vars (`MPOD_RELEASE_*`). Use `assembleLocalRelease` for local minified release smoke checks unless release signing keys are configured.
+- Note: `assembleRelease` requires private signing env vars (`PAAB_RELEASE_*`). Use `assembleLocalRelease` for local minified release smoke checks unless release signing keys are configured.
 - Before pushing app code changes to `main`, increment `versionCode` (+1) and patch `versionName` once per logical push (`.agents/rules/versioning.md`).
 
 ---
@@ -95,7 +95,7 @@ git config core.hooksPath .githooks
 ## 3. Writing Useful Tests (Instead of Fragile Mocks)
 
 1. **Real Room DB for DAO & Repository tests (`androidTest`)**
-   - Use `Room.inMemoryDatabaseBuilder(context, MpodDatabase::class.java).allowMainThreadQueries().build()`.
+   - Use `Room.inMemoryDatabaseBuilder(context, PaabDatabase::class.java).allowMainThreadQueries().build()`.
    - Test real `@Query` SQL (`isAvailable = 1`, `JOIN` order, `ON DELETE CASCADE`, `CHECK` constraints, transactions in `PlaylistRepository`).
    - Do **not** add new `Fake*Dao` classes that re-implement SQL in Kotlin lists.
 

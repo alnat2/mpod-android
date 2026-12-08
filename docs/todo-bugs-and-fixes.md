@@ -22,7 +22,7 @@
 ### План исправления (How to Fix)
 
 #### Шаг 1.1: Создать сервис `AudioLinkResolver`
-1. Создать интерфейс и реализацию `AudioLinkResolver` в `com.example.mpod.data.network.resolver`:
+1. Создать интерфейс и реализацию `AudioLinkResolver` в `com.paab.app.data.network.resolver`:
    ```kotlin
    data class ResolvedAudioMetadata(
        val directAudioUrl: String,
@@ -66,7 +66,7 @@
 
 ## 2. Баг: Фрагментация UI и корявые старые баннеры статусов/ошибок (UI Fragmentation) — [РЕШЕНО]
 
-**Статус:** `РЕШЕНО` в коммите `1d36f96`. Канонический `MpodStatusBanner` вынесен в `MpodUi.kt`, все локальные `StatusCard` удалены, проверено на эмуляторе в темной теме.
+**Статус:** `РЕШЕНО` в коммите `1d36f96`. Канонический `PaabStatusBanner` вынесен в `PaabUi.kt`, все локальные `StatusCard` удалены, проверено на эмуляторе в темной теме.
 
 ### Симптомы
 1. На экране плеера (`HomeScreen.kt`) баннер ошибки ExoPlayer выглядит как убогая серая плашка без иконки, без красной рамки и без кнопки закрытия.
@@ -74,14 +74,14 @@
 3. На экране настроек (`SettingsScreen.kt`) используется третий изолированный вариант карточки статуса.
 
 ### Первопричина (Root Cause)
-* В дизайн-системе [MpodUi.kt](file:///Users/cross/Desktop/VirtualBuddyShared/Vm-IX/my-projects/android-mpod/app/src/main/java/com/example/mpod/ui/components/MpodUi.kt) отсутствует централизованный компонент баннера статуса и ошибок.
+* В дизайн-системе [PaabUi.kt](file:///Users/cross/Desktop/VirtualBuddyShared/Vm-IX/my-projects/android-paab/app/src/main/java/com/example/paab/ui/components/PaabUi.kt) отсутствует централизованный компонент баннера статуса и ошибок.
 * Каждый экран создавал собственные `private fun StatusCard` на скорую руку.
 * При предыдущем редизайне баннер был обновлён только локально в `SubscriptionsScreen.kt`, а проектный аудит выполнен не был.
 
 ### План исправления (How to Fix)
 
-#### Шаг 2.1: Создать универсальный `MpodStatusBanner` в `MpodUi.kt`
-Создать единый канонический компонент в `MpodUi.kt`:
+#### Шаг 2.1: Создать универсальный `PaabStatusBanner` в `PaabUi.kt`
+Создать единый канонический компонент в `PaabUi.kt`:
 ```kotlin
 enum class StatusBannerType {
     Error,
@@ -90,7 +90,7 @@ enum class StatusBannerType {
 }
 
 @Composable
-fun MpodStatusBanner(
+fun PaabStatusBanner(
     message: String,
     type: StatusBannerType = StatusBannerType.Error,
     actionLabel: String? = null,
@@ -106,20 +106,20 @@ fun MpodStatusBanner(
   - При `Info`/`Loading`: рамка `BorderStroke(1.dp, MaterialTheme.colorScheme.outline)`, индикатор загрузки или информационная иконка.
 * Типографика: `14.sp`, `lineHeight = 20.sp`, `FontWeight.Medium`, цвет `MaterialTheme.colorScheme.onSurface`.
 * Элементы управления:
-  - Кнопка действия (например, «Try again»): `MpodButton` высотой 36 dp.
+  - Кнопка действия (например, «Try again»): `PaabButton` высотой 36 dp.
   - Кнопка закрытия: `SquareIconButton` с иконкой `ic_huge_multiplication_sign` (36 dp, radius 8 dp), закрывающая баннер.
 
 #### Шаг 2.2: Заменить старые карточки на всех экранах
 1. **`HomeScreen.kt`:**
-   - Заменить использование `StatusCard` при ошибке воспроизведения (`playbackSummary.errorMessage`) на `MpodStatusBanner(type = StatusBannerType.Error, onDismiss = ...)`.
-   - Заменить `StatusCard` при ошибке загрузки плейлиста (`state.errorMessage`) на `MpodStatusBanner(actionLabel = "Try again", onAction = ...)`.
+   - Заменить использование `StatusCard` при ошибке воспроизведения (`playbackSummary.errorMessage`) на `PaabStatusBanner(type = StatusBannerType.Error, onDismiss = ...)`.
+   - Заменить `StatusCard` при ошибке загрузки плейлиста (`state.errorMessage`) на `PaabStatusBanner(actionLabel = "Try again", onAction = ...)`.
    - Удалить `private fun StatusCard`.
 2. **`SubscriptionsScreen.kt`:**
-   - Заменить `RefreshErrorBanner` на `MpodStatusBanner`.
-   - Заменить `SubscriptionsStatusCard` на `MpodStatusBanner`.
+   - Заменить `RefreshErrorBanner` на `PaabStatusBanner`.
+   - Заменить `SubscriptionsStatusCard` на `PaabStatusBanner`.
    - Удалить оба приватных метода из файла.
 3. **`SettingsScreen.kt`:**
-   - Заменить `SettingsStatusCard` на `MpodStatusBanner`.
+   - Заменить `SettingsStatusCard` на `PaabStatusBanner`.
    - Удалить приватный метод `SettingsStatusCard`.
 
 ---
@@ -141,7 +141,7 @@ fun MpodStatusBanner(
 #### Шаг 3.1: Создать файл правил `.agents/rules/feature-integrity.md`
 Добавить правила:
 1. **Rule 1: Real-world Input Matrix.** При проектировании фич импорта/шаринга/ссылок обязательна матрица форматов: прямые файлы, платформенные ссылки (Apple Podcasts, Castbox), HTML-страницы. Запрещено сдавать задачу, проверив только идеальный `.mp3`.
-2. **Rule 2: Zero Local Status Duplication.** Полный запрет на приватные `StatusCard` / `ErrorBanner` в экранах. Любые уведомления — только через `MpodStatusBanner`.
+2. **Rule 2: Zero Local Status Duplication.** Полный запрет на приватные `StatusCard` / `ErrorBanner` в экранах. Любые уведомления — только через `PaabStatusBanner`.
 3. **Rule 3: Cross-screen Refactor Sweep.** Любое обновление визуального паттерна обязано сопровождаться поиском по проекту (`grep_search`) и обновлением всех экранов.
 
 #### Шаг 3.2: Зафиксировать проверки в `.agents/AGENTS.md` и `frontend-implementation/SKILL.md`
@@ -151,38 +151,38 @@ fun MpodStatusBanner(
 
 ## 4. Баг: Утечка треков быстрого прослушивания (Quick Listening / Single Tracks) на экран подписок и краш Refresh All — [РЕШЕНО]
 
-**Статус:** `РЕШЕНО`. Проверено на эмуляторе (воспроизведение в плеере, чистый SubscriptionsScreen без карточек mpod://) и полным набором unit-тестов.
+**Статус:** `РЕШЕНО`. Проверено на эмуляторе (воспроизведение в плеере, чистый SubscriptionsScreen без карточек paab://) и полным набором unit-тестов.
 
 ### Симптомы
 1. При шаринге/добавлении единичного трека (например, эпизода TEDx Shorts через Apple Podcasts) в табе `SubscriptionsScreen` ошибочно появляется карточка подписки с заголовком «TEDx Shorts», описанием «Single and shared audio tracks from TEDx Shorts» и кнопками «Refresh» и «Unsubscribe».
-2. При нажатии «Refresh All» или рефреше карточки трека приложение пытается запросить RSS-ленту по несуществующему URL схемы `mpod://...`, OkHttp выбрасывает `IllegalArgumentException: Expected URL scheme 'http' or 'https' but was 'mpod'`, и глобальное обновление падает с ошибкой.
+2. При нажатии «Refresh All» или рефреше карточки трека приложение пытается запросить RSS-ленту по несуществующему URL схемы `paab://...`, OkHttp выбрасывает `IllegalArgumentException: Expected URL scheme 'http' or 'https' but was 'paab'`, и глобальное обновление падает с ошибкой.
 3. При нажатии «Unsubscribe» на этой карточке срабатывает каскадное удаление подкаста, которое уничтожает эпизод и выбрасывает его из плейлиста прямо во время прослушивания.
-4. При экспорте OPML системные URL схемы `mpod://` попадают в XML-файл экспорта подписок.
+4. При экспорте OPML системные URL схемы `paab://` попадают в XML-файл экспорта подписок.
 5. Если у пользователя нет RSS-подписок, но играет Quick Listen трек, фильтрация `podcasts` без проверки очереди блокирует плеер заглушкой `NoPodcastsEmptyState` на `HomeScreen`.
 
 ### Первопричина (Root Cause)
-* В `PodcastDao.kt` запросы `getSubscriptionRowsFlow()`, `getAllPodcastsFlow()` и `getAllPodcasts()` фильтровали только точное совпадение: `WHERE feedUrl != 'mpod://single_tracks'`.
-* В `SingleTrackRepository.kt` для треков с известным шоу был внедрён динамический URL: `val feedUrl = "mpod://single_tracks/${showSlug}"`.
+* В `PodcastDao.kt` запросы `getSubscriptionRowsFlow()`, `getAllPodcastsFlow()` и `getAllPodcasts()` фильтровали только точное совпадение: `WHERE feedUrl != 'paab://single_tracks'`.
+* В `SingleTrackRepository.kt` для треков с известным шоу был внедрён динамический URL: `val feedUrl = "paab://single_tracks/${showSlug}"`.
 * Из-за несовпадения строк Room обрабатывал запись как полноценную RSS-подписку.
 
 ### План исправления (How to Fix)
 
 #### Шаг 4.1: Укрепление запросов базы данных (`PodcastDao.kt`)
-Заменить точное сравнение на префиксный фильтр по схеме `mpod://%`:
-* В `getSubscriptionRowsFlow()`: `WHERE pod.feedUrl NOT LIKE 'mpod://%'`.
-* В `getAllPodcastsFlow()`: `WHERE feedUrl NOT LIKE 'mpod://%'`.
-* В `getAllPodcasts()`: `WHERE feedUrl NOT LIKE 'mpod://%'`.
+Заменить точное сравнение на префиксный фильтр по схеме `paab://%`:
+* В `getSubscriptionRowsFlow()`: `WHERE pod.feedUrl NOT LIKE 'paab://%'`.
+* В `getAllPodcastsFlow()`: `WHERE feedUrl NOT LIKE 'paab://%'`.
+* В `getAllPodcasts()`: `WHERE feedUrl NOT LIKE 'paab://%'`.
 
 #### Шаг 4.2: Защита операций синхронизации и экспорта (`PodcastRepository.kt`)
-* В `refreshPodcast(podcastId)`: добавить проверку `if (podcast.feedUrl.startsWith("mpod://")) return Result.success(Unit)`.
+* В `refreshPodcast(podcastId)`: добавить проверку `if (podcast.feedUrl.startsWith("paab://")) return Result.success(Unit)`.
 * В `exportOpml()`: дополнительно защитить выборку подкастов от системных URL.
 
 #### Шаг 4.3: Нормализация URI и очистка (`SingleTrackRepository.kt`)
-* Зафиксировать схему внутренних URL: `mpod://single_tracks/${showSlug}` / `mpod://single_tracks`.
-* Добавить метод очистки осиротевших записей подкастов `mpod://%`, у которых нет эпизодов.
+* Зафиксировать схему внутренних URL: `paab://single_tracks/${showSlug}` / `paab://single_tracks`.
+* Добавить метод очистки осиротевших записей подкастов `paab://%`, у которых нет эпизодов.
 
 #### Шаг 4.4: Защитный слой в представлении (`SubscriptionsViewModel.kt` и `HomeScreen.kt`)
-* В `SubscriptionsViewModel.kt` в `mapSubscriptionRows` добавить фильтр `filterNot { it.podcast.feedUrl.startsWith("mpod://") }`.
+* В `SubscriptionsViewModel.kt` в `mapSubscriptionRows` добавить фильтр `filterNot { it.podcast.feedUrl.startsWith("paab://") }`.
 * В `HomeScreen.kt` изменить условие `!state.hasPodcasts` на `!state.hasPodcasts && state.queue.isEmpty()`, гарантируя, что Quick Listen трек всегда отображается в плеере и очереди даже при 0 RSS-подписок.
 
 #### Шаг 4.5: Синхронизация `AddPodcastModal.kt` с макетом Figma (`694:2747`)
@@ -204,13 +204,13 @@ fun MpodStatusBanner(
 3. При перезагрузке приложения плеер пытался воспроизвести веб-страницу вместо аудиопотока.
 
 ### Первопричина (Root Cause)
-1. **Коллизия slug в `SingleTrackRepository`:** Регулярка `[^a-z0-9_-]+` удаляла все кириллические буквы, сжимая любые русские названия в один общий URL `mpod://single_tracks/_`. В результате все русскоязычные единичные треки склеивались в один подкаст (тот, что был добавлен первым).
+1. **Коллизия slug в `SingleTrackRepository`:** Регулярка `[^a-z0-9_-]+` удаляла все кириллические буквы, сжимая любые русские названия в один общий URL `paab://single_tracks/_`. В результате все русскоязычные единичные треки склеивались в один подкаст (тот, что был добавлен первым).
 2. **Отсутствие RSS-фоллбэка в `DefaultAudioLinkResolver`:** API iTunes отдает только 60 последних выпусков. Для более старых выпусков резолвер переходил к скачиванию тяжелых веб-страниц, игнорируя официальный `feedUrl` подкаста, уже присутствующий в ответе iTunes.
 3. **Отсутствие валидации и исцеления записей:** Если в поле `audioUrl` попадала веб-ссылка, `SingleTrackRepository` не обновлял существующую запись в Room при повторном открытии ссылки с исправленным медиа-URL.
 
 ### Решение (Fix)
 1. В `SingleTrackRepository.kt`:
-   - Генерация slug переведена на поддержку Unicode-букв и цифр (`[^\p{L}\p{N}_-]+`). Теперь «Нуар в большом городе» (`mpod://single_tracks/нуар_в_большом_городе`) и «Утренняя ванна» (`mpod://single_tracks/утренняя_ванна`) имеют строго изолированные подкасты.
+   - Генерация slug переведена на поддержку Unicode-букв и цифр (`[^\p{L}\p{N}_-]+`). Теперь «Нуар в большом городе» (`paab://single_tracks/нуар_в_большом_городе`) и «Утренняя ванна» (`paab://single_tracks/утренняя_ванна`) имеют строго изолированные подкасты.
    - Добавлено исцеление существующих записей в Room: при резолвинге прямого MP3 устаревшие поля `audioUrl`, `title` и `duration` обновляются в базе данных.
    - Запрещено сохранение веб-страниц Apple Podcasts в качестве `audioUrl`.
 2. В `DefaultAudioLinkResolver.kt`:
@@ -263,7 +263,7 @@ fun MpodStatusBanner(
 1. В `Type.kt`:
    - Всем 15 стилям Material 3 Typography (включая `display*`, `headline*`, `title*`, `body*`, `label*`) явно присвоен `fontFamily = InterFontFamily`.
 2. В `Theme.kt`:
-   - Внутри `MpodTheme` добавлен `CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = InterFontFamily))`. Любой `Text(...)` во всем приложении теперь глобально использует Inter по умолчанию.
+   - Внутри `PaabTheme` добавлен `CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = InterFontFamily))`. Любой `Text(...)` во всем приложении теперь глобально использует Inter по умолчанию.
 3. В `AddPodcastModal.kt`:
    - В `ModalTab` явно прописан `fontFamily = InterFontFamily`, горизонтальный отступ табов оптимизирован до `7.dp`, а зазор между табами установлен в `6.dp`.
    - Суммарная ширина трёх табов сократилась до ~250 dp, обеспечив запас в ~30 dp свободного места и полностью гарантируя отсутствие обрезки на любых экранах (320 dp, 360 dp) и при системном увеличении шрифта.
@@ -304,13 +304,13 @@ fun MpodStatusBanner(
 
 - [x] `AudioLinkResolver` реализован и покрыт unit-тестами для Apple Podcasts URL и прямых аудиофайлов.
 - [x] При шаринге ссылки из Apple Podcasts в эмуляторе трек корректно резолвится, получает настоящее название и играет в ExoPlayer.
-- [x] `MpodStatusBanner` вынесен в `MpodUi.kt`.
+- [x] `PaabStatusBanner` вынесен в `PaabUi.kt`.
 - [x] Все локальные `StatusCard` удалены из `HomeScreen`, `SubscriptionsScreen`, `SettingsScreen`.
 - [x] Ошибка ExoPlayer на `HomeScreen` отображается в нормальном баннере с красной рамкой, иконкой и кнопкой закрытия.
 - [x] Правило `.agents/rules/feature-integrity.md` создано и подключено.
-- [x] `PodcastDao` фильтрует все `mpod://%` URL в подписках и библиотеке.
-- [x] `PodcastRepository.refreshPodcast` игнорирует `mpod://` подкасты без сетевых запросов и ошибок.
-- [x] `SubscriptionsViewModel` не пропускает `mpod://` в UI даже на унаследованных данных.
+- [x] `PodcastDao` фильтрует все `paab://%` URL в подписках и библиотеке.
+- [x] `PodcastRepository.refreshPodcast` игнорирует `paab://` подкасты без сетевых запросов и ошибок.
+- [x] `SubscriptionsViewModel` не пропускает `paab://` в UI даже на унаследованных данных.
 - [x] `HomeScreen` отображает плеер и очередь при наличии треков Quick Listen даже без RSS-подписок.
 - [x] Верстка `AddPodcastModal` (все 3 режима: RSS, OPML, Audio URL) на 100% соответствует Figma (`694:2747`): «Import OPML» полностью виден без обрезки букв, кнопка закрытия 44dp, кнопка действия в OPML — «Import file».
 - [x] Устранена коллизия кириллических заголовков подкастов: каждый подкаст получает уникальный Unicode slug.

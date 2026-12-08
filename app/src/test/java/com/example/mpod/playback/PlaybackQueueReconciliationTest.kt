@@ -71,7 +71,7 @@ class PlaybackQueueReconciliationTest {
                 targetEpisodeId = 2L,
                 preferredEpisodeId = null,
                 currentMediaUri = "https://cdn.example.com/audio.mp3",
-                targetMediaUri = "file:///data/user/0/com.prod.mpod/files/podcasts/ep_2.mp3"
+                targetMediaUri = "file:///data/user/0/com.paab.app/files/podcasts/ep_2.mp3"
             )
         )
     }
@@ -85,8 +85,8 @@ class PlaybackQueueReconciliationTest {
                 currentEpisodeId = 2L,
                 targetEpisodeId = 2L,
                 preferredEpisodeId = null,
-                currentMediaUri = "file:///data/user/0/com.prod.mpod/files/podcasts/ep_2.mp3",
-                targetMediaUri = "file:///data/user/0/com.prod.mpod/files/podcasts/ep_2.mp3"
+                currentMediaUri = "file:///data/user/0/com.paab.app/files/podcasts/ep_2.mp3",
+                targetMediaUri = "file:///data/user/0/com.paab.app/files/podcasts/ep_2.mp3"
             )
         )
     }
@@ -101,7 +101,7 @@ class PlaybackQueueReconciliationTest {
                 targetEpisodeId = 2L,
                 preferredEpisodeId = null,
                 currentMediaUri = null,
-                targetMediaUri = "file:///data/user/0/com.prod.mpod/files/podcasts/ep_2.mp3"
+                targetMediaUri = "file:///data/user/0/com.paab.app/files/podcasts/ep_2.mp3"
             )
         )
     }

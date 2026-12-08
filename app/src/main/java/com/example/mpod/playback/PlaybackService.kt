@@ -601,11 +601,11 @@ class PlaybackService : MediaSessionService() {
     private fun currentEpisodeId(): Long? = (currentMediaQueueId() as? MediaQueueId.Episode)?.episodeId
 
     companion object {
-        const val EXTRA_DURATION_SECONDS = "com.prod.mpod.duration_seconds"
-        const val CUSTOM_COMMAND_PLAY_ITEM = "com.prod.mpod.PLAY_ITEM"
-        const val EXTRA_TARGET_ITEM_ID = "com.prod.mpod.target_item_id"
-        const val EXTRA_PREFERRED_TRACK_ID = "com.prod.mpod.preferred_track_id"
-        const val EXTRA_SEEK_POSITION_MS = "com.prod.mpod.seek_position_ms"
+        const val EXTRA_DURATION_SECONDS = "com.paab.app.duration_seconds"
+        const val CUSTOM_COMMAND_PLAY_ITEM = "com.paab.app.PLAY_ITEM"
+        const val EXTRA_TARGET_ITEM_ID = "com.paab.app.target_item_id"
+        const val EXTRA_PREFERRED_TRACK_ID = "com.paab.app.preferred_track_id"
+        const val EXTRA_SEEK_POSITION_MS = "com.paab.app.seek_position_ms"
     }
 }
 

@@ -131,7 +131,7 @@ class PodcastRepository @Inject constructor(
             val podcast = podcastDao.getPodcastById(podcastId)
                 ?: return@withContext Result.failure(IllegalArgumentException("Podcast not found: $podcastId"))
 
-            if (podcast.feedUrl.startsWith("mpod://")) {
+            if (podcast.feedUrl.startsWith("paab://")) {
                 // Quick listening / single tracks cannot be refreshed via RSS
                 return@withContext Result.success(Unit)
             }
@@ -326,7 +326,7 @@ class PodcastRepository @Inject constructor(
     }
 
     suspend fun exportOpml(): String = withContext(Dispatchers.IO) {
-        val podcasts = podcastDao.getAllPodcasts().filterNot { it.feedUrl.startsWith("mpod://") }
+        val podcasts = podcastDao.getAllPodcasts().filterNot { it.feedUrl.startsWith("paab://") }
         OpmlParser.generateOpml(podcasts)
     }
 

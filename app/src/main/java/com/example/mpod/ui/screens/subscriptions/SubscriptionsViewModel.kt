@@ -361,7 +361,7 @@ internal fun unsubscribeCountdownSeconds(windowSeconds: Int = UNSUBSCRIBE_WINDOW
 }
 
 internal fun mapSubscriptionRows(rows: List<SubscriptionRow>): List<SubscriptionPodcastUi> =
-    rows.filterNot { it.podcast.feedUrl.startsWith("mpod://") }
+    rows.filterNot { it.podcast.feedUrl.startsWith("paab://") }
         .groupBy { it.podcast }.map { (pod, podcastRows) ->
         val episodes = podcastRows.mapNotNull { row ->
             row.episode?.let { ep ->
