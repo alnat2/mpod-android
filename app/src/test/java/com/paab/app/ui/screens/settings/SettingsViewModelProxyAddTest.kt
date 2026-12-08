@@ -303,7 +303,7 @@ class SettingsViewModelProxyAddTest {
         val vm = buildViewModel(proxyStore)
         testDispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals("Current IP: 0.0.0.0 • Geo: XX", vm.state.value.currentIpGeoText)
+        assertEquals("Current IP: 0.0.0.0\nGeo: XX", vm.state.value.currentIpGeoText)
         assertNull(vm.state.value.activeProxyError)
         vm.viewModelScope.cancel()
     }

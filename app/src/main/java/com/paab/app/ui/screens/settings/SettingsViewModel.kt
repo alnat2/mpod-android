@@ -103,7 +103,7 @@ class SettingsViewModel @Inject constructor(
             _state.value = _state.value.copy(
                 currentIpGeoText = result.fold(
                     onSuccess = { (ip, geo) ->
-                        if (geo.isNotBlank() && geo != "Unknown") "Current IP: $ip • Geo: $geo" else "Current IP: $ip"
+                        if (geo.isNotBlank() && geo != "Unknown") "Current IP: $ip\nGeo: $geo" else "Current IP: $ip"
                     },
                     onFailure = { "Current IP: Unavailable" }
                 )
@@ -334,7 +334,7 @@ class SettingsViewModel @Inject constructor(
             when (checkResult) {
                 is ProxyCheckResult.Success -> {
                     val ipGeoDisplay = if (checkResult.geo.isNotBlank() && checkResult.geo != "Unknown") {
-                        "Current IP: ${checkResult.ip} • Geo: ${checkResult.geo}"
+                        "Current IP: ${checkResult.ip}\nGeo: ${checkResult.geo}"
                     } else {
                         "Current IP: ${checkResult.ip}"
                     }
