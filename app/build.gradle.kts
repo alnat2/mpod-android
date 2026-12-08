@@ -29,13 +29,12 @@ configurations.all {
 }
 
 android {
-    // Generated code keeps the historical namespace; installed apps use the product applicationId.
-    namespace = "com.example.mpod"
+    namespace = "com.paab.app"
     compileSdk = 35
     buildToolsVersion = "35.0.0"
 
     defaultConfig {
-        applicationId = "com.prod.mpod"
+        applicationId = "com.paab.app"
         minSdk = 26
         targetSdk = 35
         versionCode = 2
