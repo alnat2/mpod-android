@@ -306,6 +306,28 @@ private fun AudiobookComponentsPreview() {
             speedLabel = "1.0",
             modifier = Modifier.fillMaxWidth()
         )
+
+        PreviewLabel("PlayerPlaylistItem / Audiobook (Multi-chapter)")
+        PlayerPlaylistItem(
+            title = "Tonino Benakvista - Malavita",
+            chapterInfo = "Chapter 14 / 66",
+            duration = "05:11 / 1:28:05",
+            isCurrent = true,
+            isPlaying = false,
+            downloaded = true,
+            actionsEnabled = true
+        )
+
+        PreviewLabel("PlayerPlaylistItem / Audiobook (Single file)")
+        PlayerPlaylistItem(
+            title = "Э. М. Ремарк (2006) - На западном фронте без перемен",
+            chapterInfo = null,
+            duration = "00:08 / 1:42:45",
+            isCurrent = false,
+            isPlaying = false,
+            downloaded = true,
+            actionsEnabled = true
+        )
     }
 }
 

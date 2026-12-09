@@ -49,6 +49,8 @@ import com.paab.app.ui.components.PlayerView
 import com.paab.app.ui.components.ShowNotesMobile
 import com.paab.app.ui.components.StatusBannerType
 import com.paab.app.ui.components.figmaDropShadow
+import com.paab.app.ui.util.formatAudiobookChapterLabel
+import com.paab.app.ui.util.formatAudiobookProgressDuration
 import com.paab.app.ui.util.formatEpisodeDuration
 import com.paab.app.ui.util.formatProgressTime
 import com.paab.app.ui.util.formatRemainingTime
@@ -532,16 +534,37 @@ fun HomeScreen(
                         } else {
                             episode.podcastTitle
                         }
-                        val effectiveFormattedDuration = if (isCurrentItem && episode.isAudiobook && currentPlaybackState.currentChapterIndex != null && currentPlaybackState.totalChapters != null) {
-                            val posFormatted = formatProgressTime(currentPlaybackState.positionSeconds)
-                            val durFormatted = formatEpisodeDuration(currentPlaybackState.durationSeconds).ifBlank { "00:00" }
-                            "Chapter ${currentPlaybackState.currentChapterIndex} of ${currentPlaybackState.totalChapters} • $posFormatted / $durFormatted"
+                        val effectiveChapterLabel = if (
+                            isCurrentItem &&
+                            episode.isAudiobook &&
+                            currentPlaybackState.currentChapterIndex != null &&
+                            currentPlaybackState.totalChapters != null
+                        ) {
+                            formatAudiobookChapterLabel(
+                                currentChapterIndex = currentPlaybackState.currentChapterIndex,
+                                totalChapters = currentPlaybackState.totalChapters,
+                                isSingleFile = episode.isSingleFile
+                            )
+                        } else {
+                            episode.chapterLabel
+                        }
+                        val effectiveFormattedDuration = if (
+                            isCurrentItem &&
+                            episode.isAudiobook &&
+                            (currentPlaybackState.currentTrackId != null ||
+                                (currentPlaybackState.currentChapterIndex != null && currentPlaybackState.totalChapters != null))
+                        ) {
+                            formatAudiobookProgressDuration(
+                                positionSeconds = currentPlaybackState.positionSeconds,
+                                durationSeconds = currentPlaybackState.durationSeconds.takeIf { it > 0 } ?: effectiveDuration
+                            )
                         } else {
                             episode.formattedDuration ?: formatEpisodeDuration(effectiveDuration)
                         }
                         PlayerPlaylistItem(
                             title = episode.title,
                             podcastName = effectivePodcastName ?: "",
+                            chapterInfo = effectiveChapterLabel,
                             duration = effectiveFormattedDuration,
                             isCurrent = isCurrentItem,
                             isPlaying = isCurrentItem && playbackSummary.isPlaying,

@@ -61,6 +61,7 @@ enum class EpisodeRowAction {
 fun PlayerPlaylistItem(
     title: String,
     podcastName: String = "",
+    chapterInfo: String? = null,
     duration: String,
     isCurrent: Boolean,
     isPlaying: Boolean,
@@ -141,14 +142,29 @@ fun PlayerPlaylistItem(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = duration,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f)
-                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (!chapterInfo.isNullOrBlank()) {
+                        Text(
+                            text = chapterInfo,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Text(
+                        text = duration,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     EpisodeInlineActionButton(
                         iconRes = R.drawable.ic_huge_playlist_remove,
@@ -279,6 +295,7 @@ fun SubscriptionEpisodeItem(
 fun EpisodeRow(
     title: String,
     podcastName: String = "",
+    chapterInfo: String? = null,
     duration: String,
     date: String? = null,
     isPlaying: Boolean = false,
@@ -301,6 +318,7 @@ fun EpisodeRow(
         PlayerPlaylistItem(
             title = title,
             podcastName = podcastName,
+            chapterInfo = chapterInfo,
             duration = duration,
             isCurrent = isPlaying,
             isPlaying = compactPlaybackActionLabel == "Pause",

@@ -18,8 +18,8 @@ import com.paab.app.playback.PlaybackStatusEvent
 import com.paab.app.playback.PlaybackStatusEvents
 import com.paab.app.playback.SmartListeningManager
 import com.paab.app.ui.util.cleanFeedText
-import com.paab.app.ui.util.formatEpisodeDuration
-import com.paab.app.ui.util.formatProgressTime
+import com.paab.app.ui.util.formatAudiobookChapterLabel
+import com.paab.app.ui.util.formatAudiobookProgressDuration
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -77,29 +77,33 @@ class HomeViewModel @Inject constructor(
                         }
                         is PlayableItem.AudiobookItem -> {
                             val curTrack = item.currentTrack
-                            val chapterProgressSec = (curTrack?.playbackPositionMs ?: 0L) / 1000L
-                            val chapterDurationSec = curTrack?.durationSeconds ?: 0L
-                            val posFormatted = formatProgressTime(chapterProgressSec.toInt())
-                            val durFormatted = if (chapterDurationSec > 0) {
-                                formatEpisodeDuration(chapterDurationSec.toInt()).ifBlank { "00:00" }
-                            } else {
-                                "00:00"
-                            }
-                            val formattedDuration = "Chapter ${item.currentChapterIndex} of ${item.totalChaptersCount} • $posFormatted / $durFormatted"
+                            val chapterProgressSec = ((curTrack?.playbackPositionMs ?: 0L) / 1000L).toInt()
+                            val chapterDurationSec = (curTrack?.durationSeconds ?: 0L).toInt()
+                            val isSingleFile = item.audiobook.isSingleFile
+                            val hasChapters = !isSingleFile && item.totalChaptersCount > 1
 
                             HomeEpisodeUi(
                                 id = -item.audiobook.id,
                                 title = item.audiobook.title,
                                 podcastTitle = curTrack?.title?.ifBlank { null } ?: item.audiobook.author,
-                                durationSeconds = chapterDurationSec.toInt(),
-                                playbackPositionSeconds = chapterProgressSec.toInt(),
+                                durationSeconds = chapterDurationSec,
+                                playbackPositionSeconds = chapterProgressSec,
                                 isListened = false,
                                 downloaded = true,
                                 summary = null,
                                 isAudiobook = true,
-                                formattedDuration = formattedDuration,
+                                chapterLabel = formatAudiobookChapterLabel(
+                                    currentChapterIndex = item.currentChapterIndex,
+                                    totalChapters = item.totalChaptersCount,
+                                    isSingleFile = isSingleFile
+                                ),
+                                formattedDuration = formatAudiobookProgressDuration(
+                                    positionSeconds = chapterProgressSec,
+                                    durationSeconds = chapterDurationSec
+                                ),
                                 audiobookId = item.audiobook.id,
-                                hasChapters = item.totalChaptersCount > 1,
+                                hasChapters = hasChapters,
+                                isSingleFile = isSingleFile,
                                 currentTrackId = curTrack?.id,
                                 coverUri = item.audiobook.coverUri
                             )
@@ -231,10 +235,12 @@ data class HomeEpisodeUi(
     val downloaded: Boolean,
     val summary: String?,
     val isAudiobook: Boolean = false,
+    val chapterLabel: String? = null,
     val formattedDuration: String? = null,
     val audiobookId: Long? = null,
     val episodeId: Long? = null,
     val hasChapters: Boolean = false,
+    val isSingleFile: Boolean = false,
     val currentTrackId: Long? = null,
     val coverUri: String? = null
 )

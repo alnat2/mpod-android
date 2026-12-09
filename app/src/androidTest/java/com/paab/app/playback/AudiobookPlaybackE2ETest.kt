@@ -64,6 +64,7 @@ class AudiobookPlaybackE2ETest {
             application.database.clearAllTables()
             application.appSettingsDataStore.setActiveQueueItemId(null)
             application.appSettingsDataStore.setMiniPlayerEnabled(true)
+            application.appSettingsDataStore.setAudiobooksFolderUri(null)
         }
     }
 

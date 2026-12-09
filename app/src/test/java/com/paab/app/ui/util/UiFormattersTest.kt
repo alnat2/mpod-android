@@ -1,6 +1,7 @@
 package com.paab.app.ui.util
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class UiFormattersTest {
@@ -79,5 +80,23 @@ class UiFormattersTest {
         assertEquals("12.08.26", formatPublishedDate("12 Aug 2026 13:11:45 GMT"))
         assertEquals(null, formatPublishedDate(null))
         assertEquals(null, formatPublishedDate(""))
+    }
+
+    @Test
+    fun audiobookChapterLabelFormatsMultiChapterAndOmitsSingle() {
+        assertEquals("Chapter 2 / 126", formatAudiobookChapterLabel(2, 126))
+        assertEquals("Chapter 14 / 66", formatAudiobookChapterLabel(14, 66, isSingleFile = false))
+        assertNull(formatAudiobookChapterLabel(1, 1))
+        assertNull(formatAudiobookChapterLabel(1, 5, isSingleFile = true))
+        assertNull(formatAudiobookChapterLabel(0, 5))
+        assertNull(formatAudiobookChapterLabel(null, 5))
+        assertNull(formatAudiobookChapterLabel(1, null))
+    }
+
+    @Test
+    fun audiobookProgressDurationFormatsElapsedAndTotal() {
+        assertEquals("00:10 / 06:01", formatAudiobookProgressDuration(10, 6 * 60 + 1))
+        assertEquals("00:08 / 1:28:05", formatAudiobookProgressDuration(8, 3600 + 28 * 60 + 5))
+        assertEquals("00:00 / 00:00", formatAudiobookProgressDuration(-5, 0))
     }
 }

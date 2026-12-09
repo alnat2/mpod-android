@@ -1,9 +1,13 @@
 package com.paab.app.ui.screens.home
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -13,8 +17,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import com.paab.app.ui.theme.PaabTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -367,5 +373,126 @@ class HomeScreenTest {
         composeRule.runOnIdle {
             assertEquals(1, dismissCount)
         }
+    }
+
+    @Test
+    fun audiobookQueueRow_displaysChapterAndTimeOnSeparateLinesAt320dp() {
+        composeRule.setContent {
+            PaabTheme {
+                Box(modifier = Modifier.width(320.dp)) {
+                    HomeScreen(
+                        state = HomeUiState(
+                            hasPodcasts = true,
+                            queue = listOf(
+                                HomeEpisodeUi(
+                                    id = -1L,
+                                    audiobookId = 1L,
+                                    title = "Tonino Benakvista - Malavita",
+                                    podcastTitle = "Chapter 14",
+                                    durationSeconds = 5285,
+                                    playbackPositionSeconds = 311,
+                                    isListened = false,
+                                    downloaded = true,
+                                    summary = null,
+                                    isAudiobook = true,
+                                    chapterLabel = "Chapter 14 / 66",
+                                    formattedDuration = "05:11 / 1:28:05",
+                                    hasChapters = true,
+                                    isSingleFile = false
+                                )
+                            )
+                        ),
+                        playbackStateProvider = {
+                            HomePlaybackUiState(
+                                currentEpisodeId = -1L,
+                                positionSeconds = 311,
+                                durationSeconds = 5285,
+                                currentChapterIndex = 14,
+                                totalChapters = 66,
+                                speedLabel = "1.0"
+                            )
+                        }
+                    )
+                }
+            }
+        }
+
+        val removeButtonNode = composeRule.onNodeWithTag("player_episode_remove_action")
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        val chapterNode = composeRule.onNodeWithText("Chapter 14 / 66", useUnmergedTree = true)
+            .assertIsDisplayed()
+        val timeNode = composeRule.onNodeWithText("05:11 / 1:28:05", useUnmergedTree = true)
+            .assertIsDisplayed()
+
+        val chapterBounds = chapterNode.getUnclippedBoundsInRoot()
+        val timeBounds = timeNode.getUnclippedBoundsInRoot()
+        val removeButtonBounds = removeButtonNode.getUnclippedBoundsInRoot()
+        assertTrue(
+            "Expected chapter label above time label, got chapter=$chapterBounds, time=$timeBounds",
+            chapterBounds.bottom <= timeBounds.top
+        )
+        assertTrue(
+            "Expected single-line metadata without card-level merge, got chapter=$chapterBounds, time=$timeBounds",
+            (chapterBounds.bottom - chapterBounds.top) < 28.dp &&
+                (timeBounds.bottom - timeBounds.top) < 28.dp
+        )
+        assertTrue(
+            "Expected chapter and time to stay left of action buttons, got chapter=$chapterBounds, time=$timeBounds, remove=$removeButtonBounds",
+            chapterBounds.right <= removeButtonBounds.left &&
+                timeBounds.right <= removeButtonBounds.left
+        )
+    }
+
+    @Test
+    fun singleFileAudiobookQueueRow_hidesChaptersAndShowsOnlyTime() {
+        composeRule.setContent {
+            PaabTheme {
+                Box(modifier = Modifier.width(320.dp)) {
+                    HomeScreen(
+                        state = HomeUiState(
+                            hasPodcasts = true,
+                            queue = listOf(
+                                HomeEpisodeUi(
+                                    id = -2L,
+                                    audiobookId = 2L,
+                                    title = "Klifford_Sajmak-Mir_kotorogo_ne_moglo_byt",
+                                    podcastTitle = "Author",
+                                    durationSeconds = 5285,
+                                    playbackPositionSeconds = 8,
+                                    isListened = false,
+                                    downloaded = true,
+                                    summary = null,
+                                    isAudiobook = true,
+                                    chapterLabel = null,
+                                    formattedDuration = "00:08 / 1:28:05",
+                                    hasChapters = false,
+                                    isSingleFile = true
+                                )
+                            )
+                        ),
+                        playbackStateProvider = {
+                            HomePlaybackUiState(
+                                currentEpisodeId = -2L,
+                                positionSeconds = 8,
+                                durationSeconds = 5285,
+                                currentChapterIndex = 1,
+                                totalChapters = 1,
+                                speedLabel = "1.0"
+                            )
+                        }
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag("player_episode_remove_action")
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("00:08 / 1:28:05", useUnmergedTree = true)
+            .assertIsDisplayed()
+        composeRule.onAllNodesWithText("Chapter 1 / 1", useUnmergedTree = true).assertCountEquals(0)
+        composeRule.onAllNodesWithText("Chapter 1 of 1", useUnmergedTree = true).assertCountEquals(0)
     }
 }

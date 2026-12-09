@@ -162,4 +162,36 @@ class AudiobooksLayoutTest {
         composeRule.onNodeWithText("Missing Author").assertIsDisplayed()
         composeRule.onNodeWithText("No audiobooks found").assertIsDisplayed()
     }
+
+    @Test
+    fun chaptersModal_formatsActiveChapterWithZeroDurationWithoutDanglingSlash() {
+        val tracks = listOf(
+            AudiobookTrackEntity(
+                id = 1L,
+                audiobookId = 10L,
+                title = "Chapter1.mp3",
+                fileUri = "file:///1.mp3",
+                trackNumber = 1,
+                durationSeconds = 0L,
+                playbackPositionMs = 10_000L
+            )
+        )
+
+        composeRule.setContent {
+            PaabTheme(themeMode = ThemeMode.Dark) {
+                ChaptersModal(
+                    title = "Abook title",
+                    author = "Author",
+                    coverUri = null,
+                    tracks = tracks,
+                    currentTrackId = 1L,
+                    isPlaying = false,
+                    mode = ChaptersModalMode.Player,
+                    onDismiss = {}
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("00:10 / 00:00").assertIsDisplayed()
+    }
 }

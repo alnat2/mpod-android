@@ -33,8 +33,8 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.paab.app.R
 import com.paab.app.data.local.entity.AudiobookTrackEntity
+import com.paab.app.ui.util.formatAudiobookProgressDuration
 import com.paab.app.ui.util.formatEpisodeDuration
-import com.paab.app.ui.util.formatProgressTime
 
 enum class ChaptersModalMode {
     Player,
@@ -200,9 +200,10 @@ fun ChaptersModal(
                             val isListened = track.isListened
 
                             val durationDisplay = if (isCurrent) {
-                                val posSec = (track.playbackPositionMs / 1000L).toInt()
-                                val posStr = formatProgressTime(posSec)
-                                "$posStr / $durationFormatted"
+                                formatAudiobookProgressDuration(
+                                    positionSeconds = (track.playbackPositionMs / 1000L).toInt(),
+                                    durationSeconds = track.durationSeconds.toInt()
+                                )
                             } else {
                                 durationFormatted
                             }

@@ -34,6 +34,33 @@ fun formatProgressTime(seconds: Int): String = formatTime(seconds)
 fun formatRemainingTime(durationSeconds: Int, positionSeconds: Int): String =
     formatTime((durationSeconds - positionSeconds).coerceAtLeast(0))
 
+/**
+ * Formats the chapter counter for multi-chapter audiobooks ("Chapter X / Y").
+ * Returns null for single-file / single-chapter audiobooks or invalid counts.
+ */
+fun formatAudiobookChapterLabel(
+    currentChapterIndex: Int?,
+    totalChapters: Int?,
+    isSingleFile: Boolean = false
+): String? {
+    if (isSingleFile) return null
+    val chapter = currentChapterIndex?.takeIf { it > 0 } ?: return null
+    val total = totalChapters?.takeIf { it > 1 } ?: return null
+    return "Chapter $chapter / $total"
+}
+
+/**
+ * Formats audiobook progress and duration as "mm:ss / mm:ss" (or "h:mm:ss / h:mm:ss").
+ */
+fun formatAudiobookProgressDuration(
+    positionSeconds: Int,
+    durationSeconds: Int?
+): String {
+    val posFormatted = formatProgressTime(positionSeconds.coerceAtLeast(0))
+    val durFormatted = formatEpisodeDuration(durationSeconds).ifBlank { "00:00" }
+    return "$posFormatted / $durFormatted"
+}
+
 fun formatPublishedDate(value: String?): String? {
     if (value.isNullOrBlank()) return null
     val trimmed = value.trim()
