@@ -39,6 +39,15 @@ The `validateReleaseSigning` Gradle task runs before `release` APK/AAB packaging
 ./gradlew :app:assembleRelease
 ```
 
+### Automated GitHub Releases
+
+Pushing a tag matching `v*` (for example, `v2.0.0`) triggers `.github/workflows/release.yml`, which:
+
+1. Decodes `PAAB_RELEASE_KEYSTORE_BASE64` into a temporary runner directory and validates all four release secrets (`PAAB_RELEASE_KEYSTORE_BASE64`, `PAAB_RELEASE_STORE_PASSWORD`, `PAAB_RELEASE_KEY_ALIAS`, `PAAB_RELEASE_KEY_PASSWORD`).
+2. Runs unit tests, Android-test compilation, Debug/Release lint, and `./gradlew assembleRelease`.
+3. Verifies `com.paab.app` packaging and ensures the APK signature is valid and not the checked-in debug certificate.
+4. Publishes a GitHub Release named `Paab <tag>` with `paab-<tag>.apk` attached (marking tags containing `-` as prereleases) and deletes the temporary keystore file afterwards.
+
 Before using a privately signed APK to update an existing installation, verify the certificate transition. A plain APK signed only with a different key is rejected as an update; Android does not erase the installed app's data on that failure. Android 13+ supports signing-key rotation through a lineage, but this project has not configured or tested it. Do not uninstall the existing app as a build workaround.
 
 ## If distribution through Google Play is planned
