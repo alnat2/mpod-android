@@ -105,8 +105,8 @@ jobs:
             gh release create "$tag" "$asset" \
               --verify-tag \
               --title "Paab ${tag}" \
-              --generate-release-notes \
-              "${extra_flags[@]}"
+              --generate-notes \
+              ${extra_flags[@]+"${extra_flags[@]}"}
           fi
 
       - name: Clean up temporary keystore and APK
